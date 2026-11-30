@@ -282,9 +282,20 @@
               <label class="block text-xs font-semibold text-slate-300 mb-1">Nghề nghiệp</label>
               <select id="selPlayerJob" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
                 <option value="Trưởng phòng Digital Marketing" selected>Trưởng phòng Digital Marketing</option>
+                <option value="Chuyên viên SEO & Quảng cáo">Chuyên viên SEO & Quảng cáo</option>
                 <option value="Kỹ sư Phần mềm / IT">Kỹ sư Phần mềm / IT</option>
+                <option value="Chuyên viên Phân tích Dữ liệu">Chuyên viên Phân tích Dữ liệu</option>
                 <option value="Kiến trúc sư Nội thất">Kiến trúc sư Nội thất</option>
+                <option value="Nhà thiết kế Đồ họa / UI-UX">Nhà thiết kế Đồ họa / UI-UX</option>
                 <option value="Bác sĩ / Y tế">Bác sĩ / Y tế</option>
+                <option value="Dược sĩ / Chuyên viên Sức khỏe">Dược sĩ / Chuyên viên Sức khỏe</option>
+                <option value="Luật sư / Chuyên viên Pháp lý">Luật sư / Chuyên viên Pháp lý</option>
+                <option value="Chuyên viên Tài chính / Đầu tư">Chuyên viên Tài chính / Đầu tư</option>
+                <option value="Kế toán / Kiểm toán">Kế toán / Kiểm toán</option>
+                <option value="Giáo viên / Giảng viên">Giáo viên / Giảng viên</option>
+                <option value="Nhà báo / Biên tập viên / Content">Nhà báo / Biên tập viên / Content</option>
+                <option value="Nhiếp ảnh gia / Quay phim">Nhiếp ảnh gia / Quay phim</option>
+                <option value="Quản lý Nhà hàng / Khách sạn (F&B)">Quản lý Nhà hàng / Khách sạn (F&B)</option>
                 <option value="Kinh doanh Tự do">Kinh doanh Tự do</option>
               </select>
               <input id="inpCustomPlayerJob" type="text" class="mt-1.5 w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" placeholder="Hoặc tự nhập nghề nghiệp..." />
@@ -3948,7 +3959,128 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       cs.affection = Math.max(0, Math.min(100, cs.affection + dAff));
       cs.trust = Math.max(0, Math.min(100, cs.trust + dTru));
       saveState(); updateTopBarStats();
+      if (state.player.gender === 'Nữ' && !char.isUnderage && !cs.blocked) {
+        if (triggerFemalePlayerPartnerProactiveInvite(char, cs)) return;
+      }
       triggerPostDateNextActivityMenu(char, cs);
+    }
+
+    function triggerFemalePlayerPartnerProactiveInvite(char, cs) {
+      const aff = cs.affection || 0;
+      const tru = cs.trust || 0;
+      const isShortOrFun = ['casual_short', 'fun_dating', 'same_sex_catfish_trap'].includes(char.archetype);
+      const isMaterialistic = char.archetype === 'casual_materialistic';
+      const isSerious = ['genuine_love', 'genuine_strict', 'single_parent', 'creator_special'].includes(char.archetype);
+
+      // Quyết định xem đối phương chủ động rủ đi Khách sạn hay Tăng 2 dựa theo mục đích & tình cảm
+      let wantHotel = false;
+      let wantSecondRound = false;
+
+      if (char.isScammer) {
+        if (aff >= 55 || char.archetype === 'same_sex_catfish_trap' || char.scamType?.includes('Sugar') || char.scamType?.includes('IRL')) {
+          wantHotel = true;
+        } else {
+          wantSecondRound = true;
+        }
+      } else if (isShortOrFun) {
+        if (aff >= 45 || cs.fwbAccepted) wantHotel = true;
+        else wantSecondRound = true;
+      } else if (isMaterialistic) {
+        if (aff >= 60 && tru >= 45) wantHotel = true;
+        else if (aff >= 40) wantSecondRound = true;
+      } else if (isSerious) {
+        if (aff >= 82 && tru >= 72 && (cs.datesCount || 0) >= 1) wantHotel = true;
+        else if (aff >= 62 && tru >= 50) wantSecondRound = true;
+      } else {
+        if (aff >= 68 && tru >= 55) wantHotel = true;
+        else if (aff >= 48) wantSecondRound = true;
+      }
+
+      if (!wantHotel && !wantSecondRound) return false;
+
+      const invKind = wantHotel ? 'hotel' : 'second_round';
+      const venueName = wantHotel ? 'Khách Sạn / Homestay Riêng Tư' : 'Tăng 2: Skybar & Dạo Phố Đêm';
+      const cost = wantHotel ? 1200000 : 350000;
+      const inviteLine = wantHotel
+        ? applyDialectFlavor(
+            char,
+            isSerious
+              ? `Hôm nay ở cạnh ${state.player.name} mình thấy thật lòng rất rung động và tin tưởng (${aff}%). Tụi mình qua khách sạn riêng tư yên tĩnh trò chuyện tiếp nhé?`
+              : `Hôm nay vui quá trời ${state.player.name} ơi! Tụi mình ghé khách sạn / homestay riêng tư ở thêm chút cho thoải mái nha?`
+          )
+        : applyDialectFlavor(
+            char,
+            `Buổi hẹn nãy giờ vui ghê ${state.player.name} nè! Còn sớm mà, mình rủ ${state.player.name} đi tiếp Tăng 2 (dạo phố đêm / uống cocktail) cho vui nha?`
+          );
+
+      cs.messages.push({ sender: 'them', text: inviteLine, time: getSimTimeInfo().fullLabel });
+      cs.messages.push({
+        sender: 'system',
+        text: `💌 ${char.name} chủ động rủ bạn đi ${wantHotel ? 'Khách Sạn / Homestay riêng tư' : 'Tăng 2'} (Mục đích: ${char.isScammer ? 'Tình huống lừa đảo/dẫn dắt' : (isSerious ? 'Nghiêm túc/chân thành' : 'Hẹn hò/giải trí')} • Tình cảm: ${aff}%).`
+      });
+      saveState();
+
+      document.getElementById('irlModalTitle').textContent = wantHotel
+        ? `🏨 ${char.name} Rủ Đi Khách Sạn / Homestay`
+        : `🍸 ${char.name} Rủ Đi Tiếp Tăng 2`;
+      document.getElementById('irlOutcomeBadge').className = wantHotel
+        ? 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-fuchsia-500/20 text-fuchsia-300'
+        : 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300';
+      document.getElementById('irlOutcomeBadge').textContent = `CHỦ ĐỘNG RỦ • Tình cảm ${aff}% • Tin tưởng ${tru}%`;
+      document.getElementById('irlOutcomeHeading').textContent = `${char.name} chủ động rủ bạn đi ${wantHotel ? 'Khách Sạn / Homestay' : 'Tăng 2'}!`;
+      document.getElementById('irlOutcomeStory').textContent = `“${inviteLine}” (Chi phí dự kiến: ~${formatVND(cost)}). Bạn quyết định sao?`;
+      document.getElementById('irlOutcomeChoices').innerHTML = `
+        <button onclick="resolveFemalePartnerProactiveChoice('${invKind}', true, '${venueName.replace(/'/g, "\'")}', ${cost})" class="p-3 rounded-xl gradient-brand text-white font-bold text-xs text-left">✅ 1. Đồng ý đi ${wantHotel ? 'Khách Sạn / Homestay' : 'Tăng 2'} cùng ${char.name}</button>
+        <button onclick="resolveFemalePartnerProactiveChoice('${invKind}', false, '${venueName.replace(/'/g, "\'")}', ${cost})" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 text-left">🙅‍♀️ 2. Từ chối lời rủ ${wantHotel ? 'khách sạn' : 'Tăng 2'} & Chào tạm biệt về nhà</button>
+      `;
+      return true;
+    }
+
+    function resolveFemalePartnerProactiveChoice(invKind, accepted, venueName, cost) {
+      const char = getCharById(state.activeChatCharId), cs = state.charStates[char.id];
+      if (!char || !cs) return;
+      if (!accepted) {
+        closeIRLDateModal();
+        cs.affection = Math.max(0, cs.affection - 4);
+        cs.messages.push({ sender: 'me', text: `Hôm nay mình hơi mệt nên xin phép từ chối ${invKind === 'hotel' ? 'đi khách sạn' : 'đi tăng 2'}, hẹn ${char.name} dịp khác nha!` });
+        cs.messages.push({ sender: 'them', text: applyDialectFlavor(char, `Không sao đâu ${state.player.name}, vậy để mình đưa bạn về nhà nghỉ ngơi cho khỏe nhé 😊`) });
+        saveState(); updateTopBarStats(); renderMessagesView();
+        return;
+      }
+
+      if (invKind === 'hotel') {
+        const hotelVenue = Object.assign({}, IRL_VENUES.find(v => v.id === 'hotel') || { id: 'hotel', name: venueName, cost: cost || 1200000, icon: '🏨', desc: 'Không gian riêng tư kín đáo' });
+        if (!cs.hasEverUnlocked18) {
+          if (hotelVenue.cost > 0) {
+            const d = Math.min(state.player.balance, hotelVenue.cost);
+            state.player.balance -= d; state.finance.datingSpent += d;
+            state.finance.ledger.unshift({ day: state.day, title: `Buổi hẹn riêng tư cùng ${char.name} (${hotelVenue.name})`, amount: d, type: 'out' });
+          }
+          cs.inDatingTime = false; cs.inHotelDatingTime = false;
+          cs.messages.push({ sender: 'system', text: `🌙 Bạn nhận lời và cùng ${char.name} đến ${hotelVenue.name}.` });
+          saveState(); updateTopBarStats(); navToScreen('messages');
+          document.getElementById('irlModalTitle').textContent = `🌙 Đêm Riêng Tư Cùng ${char.name}`;
+          document.getElementById('irlVenueSelectionStep').classList.add('hidden');
+          document.getElementById('irlEventOutcomeStep').classList.remove('hidden');
+          document.getElementById('irlOutcomeVisual').innerHTML = generateCharacterSVG(char, 0);
+          document.getElementById('modal-irl-date').classList.remove('hidden');
+          triggerHotelOvernightScenario(char, cs);
+          return;
+        }
+        startDatingTimeSession(char, cs, hotelVenue, { isSecondRound: true, preApproved: true });
+        return;
+      }
+
+      const secondVenue = {
+        id: 'second_round_bar',
+        name: venueName || 'Tăng 2: Skybar & Dạo Phố Đêm',
+        cost: cost || 350000,
+        icon: '🍸',
+        desc: 'Không gian đêm lãng mạn cho Tăng 2'
+      };
+      state.didSecondRound = true;
+      cs.affection = Math.min(100, cs.affection + 8);
+      startDatingTimeSession(char, cs, secondVenue, { isSecondRound: true, preApproved: true });
     }
 
     function triggerPostDateNextActivityMenu(char, cs) {
