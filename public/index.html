@@ -2728,9 +2728,9 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
       }
 
       cs.stage = (cs.stage || 0) + 1;
-      const mentionedMoney = ['tiền', 'vay', 'đầu tư', 'nạp'].some(k => low.includes(k));
+      const mentionedMoney = ['tiền', 'vay', 'đầu tư', 'nạp', 'chuyển khoản', 'hoa hồng', 'lãi'].some(k => low.includes(k));
       if (char.isScammer && char.scamOffer && !cs.blocked && !cs.inDatingTime) {
-        if (mentionedMoney || cs.stage >= 2) {
+        if (mentionedMoney || cs.stage >= 4) {
           cs.activeScamOfferStage = cs.scamStage1Done ? 2 : 1;
         }
       }
@@ -2755,7 +2755,13 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
 
       if (low.includes('tiền') || low.includes('vay') || low.includes('đầu tư') || low.includes('nạp')) {
         if (char.isScammer) {
-          reply = `Đúng rồi đó ${state.player.name}! ${char.scamOffer ? char.scamOffer.stage1Desc : char.trueMotive} Bạn bấm xác nhận trên bảng thông báo nhé!`;
+          if (cs.stage < 3 && !cs.activeScamOfferStage) {
+            affDelta = 3; trustDelta = 3;
+            reply = `Haha ${state.player.name} nhắc sớm thế, tụi mình đang làm quen cho hợp gu đã chứ chuyện tiền bạc từ từ tính sau nha 😊. Bạn thích đi đâu thư giãn cuối tuần nhất?`;
+          } else {
+            cs.activeScamOfferStage = cs.scamStage1Done ? 2 : 1;
+            reply = `Thật ra mình cũng đang có một cơ hội hay mà thấy ${state.player.name} hợp gu nên mới chia sẻ: ${char.scamOffer ? char.scamOffer.stage1Desc : char.trueMotive} Bạn xem thử trên bảng thông báo nhé!`;
+          }
         } else {
           affDelta = 5; trustDelta = 10;
           reply = `Quan điểm của mình rất rõ ràng: ${char.financeView} Mình không bao giờ vay mượn hay rủ đầu tư qua app hẹn hò đâu!`;
@@ -2770,7 +2776,15 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
         }
       } else if (char.isScammer && cs.activeScamOfferStage > 0 && char.scamOffer) {
         const offerDesc = cs.activeScamOfferStage === 1 ? char.scamOffer.stage1Desc : char.scamOffer.stage2Desc;
-        reply = `Nghe ${state.player.name} nói “${text.slice(0, 50)}” làm mình càng tin bạn hơn ✨! Nhân tiện chuyện mình đang cần hỗ trợ: ${offerDesc}`;
+        reply = `Nói chuyện với ${state.player.name} hợp thật sự, thấy bạn cũng hiểu chuyện nên mình mới mở lòng: ${offerDesc}`;
+      } else if (char.isScammer && !cs.activeScamOfferStage) {
+        affDelta = 8; trustDelta = 8;
+        const smoothBuildUp = [
+          `Nghe ${state.player.name} chia sẻ “${text.slice(0, 45)}” thấy đồng điệu ghê, mình cũng rất quý những người suy nghĩ chín chắn và biết nắm bắt cơ hội như bạn ✨.`,
+          `Hợp gu thật đấy ${state.player.name}! Mình làm ${char.job} nên cũng hay để ý cách nhìn nhận cuộc sống của người đối diện — bạn thấy công việc hiện tại thế nào?`,
+          `Trò chuyện với ${state.player.name} tự nhiên hẳn ra luôn á 😊. Ngoài lúc rảnh thì bạn thường quan tâm đến chuyện gì nhất?`
+        ];
+        reply = smoothBuildUp[(cs.stage || 0) % smoothBuildUp.length];
       } else {
         reply = `Về chuyện “${text.slice(0, 50)}” mà ${state.player.name} vừa nhắc — với tính cách ${char.personality.slice(0, 2).join(', ').toLowerCase()}, mình luôn đề cao sự chân thành (${char.loveView}). Còn bạn nghĩ sao?`;
       }
@@ -2785,7 +2799,11 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
         : '';
       const prompt = `Nhập vai nhân vật ${char.name} (${char.age}t, ${char.gender}, ${char.job}, ${char.location}) trên app hẹn hò HeartLink.
 Tính cách: ${char.personality.join(', ')}. Quan điểm: ${char.loveView}. Giọng điệu: ${char.speechStyle || 'tự nhiên'}. Xưng hô: ${getAgePronouns(char).ruleText}.
-${char.isScammer ? `Bí mật: bạn đang thực hiện kịch bản ${char.scamType}. ${scamCue}` : 'Bạn là người dùng thật.'}
+${char.isScammer
+  ? (cs.activeScamOfferStage > 0
+      ? `Bí mật: bạn đang thực hiện kịch bản ${char.scamType} ở giai đoạn giữa/cuối sau khi đã tạo thiện cảm. Hãy nói chuyện khéo léo, tâm lý, không lộ liễu hay vồ vập. ${scamCue}`
+      : `Bí mật: bạn thuộc nhóm tài khoản có kịch bản ${char.scamType}, NHƯNG hiện mới ở đầu/giữa cuộc trò chuyện (lượt ${cs.stage || 1}). TUYỆT ĐỐI CHƯA đòi tiền, chưa rủ đầu tư/nạp tiền/chuyển khoản hay tung bẫy vội — hãy đóng vai người bình thường cuốn hút, lắng nghe, khen ngợi khéo và tạo sự tin tưởng trước.`)
+  : 'Bạn là người dùng thật.'}
 ${char.isUnderage ? 'QUY TẮC BẮT BUỘC: nhân vật này là học sinh CHƯA ĐỦ 18 TUỔI. Tuyệt đối không nói chuyện tình dục, gợi dục hay tiếp xúc thân mật; nếu người chơi gợi ý, hãy từ chối rõ ràng và nhắc mình còn đi học.' : cs.adultChatUnlocked ? 'Chế độ 18+ đang mở: hãy nói chuyện gợi cảm, táo bạo, có thể dùng từ nhạy cảm Dirty Talk tự nhiên.' : 'Chế độ bình thường: nói chuyện lịch sự, duyên dáng.'}
 Bối cảnh: ${cs.inDatingTime && cs.datingTimeVenue ? `Đang hẹn hò trực tiếp tại ${cs.datingTimeVenue.name}.` : 'Đang nhắn tin qua app.'}
 Lịch sử chat:\n${historySnippet}\nTin nhắn mới của ${state.player.name}: "${playerText}"
