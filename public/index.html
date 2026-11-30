@@ -49,23 +49,6 @@
     #activeChatWrapper.adult-mode-active #aiTypingIndicator { background: #050508 !important; border-color: rgba(225, 29, 72, 0.35) !important; }
     #activeChatWrapper.adult-mode-active #chatMessagesStream { background: #000000 !important; }
     #activeChatWrapper.adult-mode-active #inpFreeChatMessage { background: #0d0d12 !important; border-color: rgba(225, 29, 72, 0.5) !important; }
-    @keyframes msgNotifyGlow {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 56, 104, 0.65), 0 0 14px rgba(255, 56, 104, 0.45); border-color: rgba(251, 113, 133, 0.95); }
-      50% { box-shadow: 0 0 0 5px rgba(255, 56, 104, 0), 0 0 22px rgba(236, 72, 153, 0.75); border-color: rgba(244, 63, 94, 1); }
-    }
-    @keyframes badgePopPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.14); }
-    }
-    .msg-notify-active {
-      background: linear-gradient(135deg, rgba(244, 63, 94, 0.28) 0%, rgba(236, 72, 153, 0.22) 100%) !important;
-      color: #fff1f2 !important;
-      border: 1.5px solid rgba(251, 113, 133, 0.9) !important;
-      animation: msgNotifyGlow 1.7s ease-in-out infinite;
-    }
-    .badge-notify-pop {
-      animation: badgePopPulse 1.5s ease-in-out infinite;
-    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden max-w-full">
@@ -87,12 +70,8 @@
         <button id="btnHeaderWallet" onclick="navToScreen('finance')" class="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
           <span>💳</span><span id="headerBalanceText">35.000.000đ</span>
         </button>
-        <button id="btnHeaderMatches" onclick="navToScreen('messages')" class="relative flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-500/20 border border-pink-500/45 text-pink-200 text-[11px] sm:text-xs font-bold shrink-0 whitespace-nowrap transition">
+        <button id="btnHeaderMatches" onclick="navToScreen('messages')" class="flex items-center gap-1 px-2 py-1 rounded-full bg-pink-500/15 border border-pink-500/30 text-pink-300 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
           <span>💬</span><strong id="headerMatchCount">0</strong>
-          <span id="headerMatchPing" class="hidden relative flex h-2.5 w-2.5 ml-0.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-90"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 ring-1 ring-white/80"></span>
-          </span>
         </button>
         <div id="headerDateBadge" class="flex items-center gap-1 px-2 py-1 rounded-full bg-purple-500/15 border border-purple-500/35 text-purple-200 text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
           <span>📅</span><span id="headerDayText">T2, Ngày 1 • Sáng</span>
@@ -334,13 +313,8 @@
           <button id="navBtnSwipe" onclick="navToScreen('swipe')" class="nav-tab-btn flex-1 lg:flex-none flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-pink-500/20 text-pink-300 border border-pink-500/40">
             <span>🔥</span><span class="hidden sm:inline">Quẹt Hồ Sơ</span><span id="navRemainCount" class="ml-auto text-[11px] px-1.5 py-0.5 rounded-full bg-slate-800">150</span>
           </button>
-          <button id="navBtnMessages" onclick="navToScreen('messages')" class="nav-tab-btn relative flex-1 lg:flex-none flex items-center justify-center lg:justify-start gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 border border-transparent transition">
-            <span class="text-base leading-none">💬</span>
-            <span class="hidden sm:inline">Tin Nhắn</span>
-            <span id="navMatchBadgeWrap" class="relative ml-auto inline-flex items-center justify-center">
-              <span id="navMatchPing" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-85"></span>
-              <span id="navMatchBadge" class="relative min-w-[22px] h-[22px] px-1.5 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 text-white text-[11px] font-black shadow-md shadow-pink-500/50 ring-1 ring-white/40">0</span>
-            </span>
+          <button id="navBtnMessages" onclick="navToScreen('messages')" class="nav-tab-btn flex-1 lg:flex-none flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800">
+            <span>💬</span><span class="hidden sm:inline">Tin Nhắn</span><span id="navMatchBadge" class="ml-auto text-[11px] px-1.5 py-0.5 rounded-full bg-pink-500 text-white font-bold">0</span>
           </button>
           <button id="navBtnMoments" onclick="navToScreen('moments')" class="nav-tab-btn flex-1 lg:flex-none flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800">
             <span>📸</span><span class="hidden sm:inline">Khoảnh Khắc</span><span id="navMomentsBadge" class="ml-auto text-[11px] px-1.5 py-0.5 rounded-full bg-purple-500/30 text-purple-200 font-bold">0</span>
@@ -1900,7 +1874,6 @@
           );
           cs.messages.push({ sender: 'them', text: reminderText, time: ti.fullLabel });
           cs.messages.push({ sender: 'system', text: `⏰ ${c.name} vừa nhắc lịch hẹn tại ${sd.venue.name} (${sd.targetPeriodName}, Ngày ${sd.targetDay}).` });
-          markUnreadIfNotViewing(cid, 1);
           showToast(`⏰ ${c.name} nhắc bạn: sắp tới giờ hẹn ở ${sd.venue.name}!`, 'info');
           notified = true;
         } else if (!sd.arrived && ti.slotIndex >= targetSlot) {
@@ -1911,7 +1884,6 @@
           );
           cs.messages.push({ sender: 'them', text: arriveText, time: ti.fullLabel });
           cs.messages.push({ sender: 'system', text: `📍 Đã đến giờ hẹn với ${c.name} tại ${sd.venue.name}! Bấm nút [🚀 Tới điểm hẹn ngay] để bắt đầu buổi hẹn.` });
-          markUnreadIfNotViewing(cid, 1);
           showToast(`📍 Đã đến giờ hẹn với ${c.name} tại ${sd.venue.name}!`, 'success');
           notified = true;
         }
@@ -2130,11 +2102,10 @@
             datesCount: 0, blocked: false, unmatched: false, reported: false,
             adultChatUnlocked: false, hasEverUnlocked18: false, fwbAccepted: false,
             inDatingTime: false, inHotelDatingTime: false,
-            isWaitingReply: false, msgCountSincePeriodShift: 0, scheduledDate: null, unreadCount: 0, sharedMemories: [], messages: []
+            isWaitingReply: false, msgCountSincePeriodShift: 0, scheduledDate: null, sharedMemories: [], messages: []
           };
         } else {
           state.charStates[c.id].isWaitingReply = false;
-          if (typeof state.charStates[c.id].unreadCount !== 'number') state.charStates[c.id].unreadCount = 0;
           if (typeof state.charStates[c.id].hasEverUnlocked18 !== 'boolean') state.charStates[c.id].hasEverUnlocked18 = !!state.charStates[c.id].adultChatUnlocked;
           if (typeof state.charStates[c.id].fwbAccepted !== 'boolean') state.charStates[c.id].fwbAccepted = false;
           if (typeof state.charStates[c.id].msgCountSincePeriodShift !== 'number') state.charStates[c.id].msgCountSincePeriodShift = 0;
@@ -2207,20 +2178,8 @@
       topStats.classList.remove('hidden'); topStats.classList.add('flex');
       btnFin.classList.remove('hidden');
 
-      const navBtnMap = {
-        swipe: 'navBtnSwipe', messages: 'navBtnMessages', moments: 'navBtnMoments',
-        finance: 'navBtnFinance', report: 'navBtnReport', profile: 'navBtnProfile'
-      };
       ['swipe', 'messages', 'moments', 'finance', 'report', 'profile'].forEach(v => {
         document.getElementById('view-' + v)?.classList.toggle('hidden', v !== name);
-        const nb = document.getElementById(navBtnMap[v]);
-        if (nb) {
-          const isActive = v === name;
-          nb.classList.toggle('bg-pink-500/20', isActive);
-          nb.classList.toggle('text-pink-300', isActive);
-          nb.classList.toggle('border-pink-500/40', isActive);
-          nb.classList.toggle('text-slate-300', !isActive);
-        }
       });
       updateTopBarStats();
       if (name === 'swipe') renderActiveSwipeCard();
@@ -2233,36 +2192,10 @@
 
     function updateTopBarStats() {
       document.getElementById('headerBalanceText').textContent = formatVND(state.player.balance);
-      const totalMatches = state.matchedIds.length;
-      const totalUnread = getTotalUnreadCount();
-      const hasAlert = totalUnread > 0;
-
-      const headerMatchEl = document.getElementById('headerMatchCount');
-      if (headerMatchEl) headerMatchEl.textContent = hasAlert ? `${totalMatches} (${totalUnread} mới)` : String(totalMatches);
-
-      const navBadge = document.getElementById('navMatchBadge');
-      const navPing = document.getElementById('navMatchPing');
-      const navBtnMsg = document.getElementById('navBtnMessages');
-      const headerBtnMsg = document.getElementById('btnHeaderMatches');
-      const headerPing = document.getElementById('headerMatchPing');
-
-      if (navBadge) {
-        navBadge.textContent = hasAlert ? String(totalUnread) : String(totalMatches);
-        navBadge.classList.toggle('badge-notify-pop', hasAlert);
-        navBadge.classList.toggle('ring-2', hasAlert);
-        navBadge.classList.toggle('ring-white/80', hasAlert);
-        navBadge.classList.toggle('shadow-lg', hasAlert);
-        navBadge.classList.toggle('shadow-rose-500/80', hasAlert);
-        navBadge.classList.toggle('from-red-500', hasAlert);
-        navBadge.classList.toggle('to-pink-500', hasAlert);
-      }
-      if (navPing) navPing.classList.toggle('hidden', !hasAlert);
-      if (navBtnMsg) navBtnMsg.classList.toggle('msg-notify-active', hasAlert);
-      if (headerBtnMsg) headerBtnMsg.classList.toggle('msg-notify-active', hasAlert);
-      if (headerPing) headerPing.classList.toggle('hidden', !hasAlert);
-
+      document.getElementById('headerMatchCount').textContent = state.matchedIds.length;
+      document.getElementById('navMatchBadge').textContent = state.matchedIds.length;
       const momBadge = document.getElementById('navMomentsBadge');
-      if (momBadge) momBadge.textContent = totalMatches;
+      if (momBadge) momBadge.textContent = state.matchedIds.length;
       document.getElementById('headerDayText').textContent = getSimTimeInfo().shortLabel;
       document.getElementById('navRemainCount').textContent = state.deckOrder.length;
       document.getElementById('headerAchCount').textContent = `${(state.achievements || []).length}/6`;
@@ -2389,7 +2322,6 @@
             `Đang rảnh nên nhắn hỏi thăm ${state.player.name} một chút, dạo này bạn sao rồi?`
           ];
           cs.messages.push({ sender: 'them', text: applyDialectFlavor(c, greets[Math.floor(Math.random() * greets.length)]), time: ti.fullLabel });
-          markUnreadIfNotViewing(cid, 1);
         }
       });
       processScheduledDatesOnTimeAdvance();
@@ -2476,32 +2408,11 @@
       showToast('Đã thoát Chế độ 18+ về chế độ bình thường.', 'info');
     }
 
-    function isViewingCharChat(charId) {
-      const msgView = document.getElementById('view-messages');
-      return !!(msgView && !msgView.classList.contains('hidden') && state.activeChatCharId === charId);
-    }
-
-    function markUnreadIfNotViewing(charId, amount = 1) {
-      const cs = state.charStates[charId];
-      if (!cs || cs.blocked) return;
-      if (!isViewingCharChat(charId)) {
-        cs.unreadCount = (cs.unreadCount || 0) + amount;
-      }
-    }
-
-    function getTotalUnreadCount() {
-      return (state.matchedIds || []).reduce((sum, cid) => {
-        const cs = state.charStates[cid];
-        return sum + (cs && !cs.blocked ? (cs.unreadCount || 0) : 0);
-      }, 0);
-    }
-
     function seedOpeningMessage(char) {
       const cs = state.charStates[char.id];
       if (!cs || cs.messages.length > 0) return;
       const msg = applyDialectFlavor(char, `Chào ${state.player.name}! Rất vui được làm quen với bạn. Công việc ${state.player.job} của bạn dạo này thế nào?`);
       cs.messages.push({ sender: 'them', text: msg, time: getSimTimeInfo().fullLabel });
-      markUnreadIfNotViewing(char.id, 1);
     }
 
     function getDialogueOptionsForStage(char, cs) {
@@ -3123,12 +3034,8 @@ ${canInviteToDate(cs)
         const last = cs.messages.length ? cs.messages[cs.messages.length - 1].text : 'Bắt đầu trò chuyện...';
         const btn = document.createElement('button'); btn.type = 'button';
         btn.className = `w-full p-2.5 flex items-center gap-2.5 text-left rounded-2xl ${cid === state.activeChatCharId ? 'bg-pink-500/20 border border-pink-500/40' : 'hover:bg-slate-800/60'}`;
-        const uCnt = cid === state.activeChatCharId ? 0 : (cs.unreadCount || 0);
-        const unreadPill = uCnt > 0
-          ? `<span class="relative inline-flex items-center justify-center ml-1"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[10px] font-black shadow shadow-rose-500/60">${uCnt}</span></span>`
-          : '';
-        btn.innerHTML = `<div class="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-slate-800 ${uCnt > 0 ? 'ring-2 ring-rose-500' : ''}">${generateCharacterSVG(c, 0)}</div>
-          <div class="flex-1 min-w-0"><div class="flex justify-between items-center gap-1"><span class="font-bold text-xs text-white truncate">${c.name}, ${c.age}</span><div class="flex items-center shrink-0"><span class="text-[10px] text-pink-400 font-bold">${cs.affection}% ♥</span>${unreadPill}</div></div><p class="text-[11px] ${uCnt > 0 ? 'text-rose-200 font-semibold' : 'text-slate-400'} truncate">${last}</p></div>`;
+        btn.innerHTML = `<div class="w-10 h-10 rounded-full overflow-hidden shrink-0 bg-slate-800">${generateCharacterSVG(c, 0)}</div>
+          <div class="flex-1 min-w-0"><div class="flex justify-between"><span class="font-bold text-xs text-white truncate">${c.name}, ${c.age}</span><span class="text-[10px] text-pink-400 font-bold">${cs.affection}% ♥</span></div><p class="text-[11px] text-slate-400 truncate">${last}</p></div>`;
         btn.onclick = () => { state.activeChatCharId = cid; renderMessagesView(); };
         listEl.appendChild(btn);
       });
@@ -3142,11 +3049,6 @@ ${canInviteToDate(cs)
       const cs = char ? state.charStates[char.id] : null;
       if (!char || !cs) return;
       seedOpeningMessage(char);
-      if (cs.unreadCount > 0) {
-        cs.unreadCount = 0;
-        saveState();
-        updateTopBarStats();
-      }
 
       document.getElementById('chatHeaderAvatar').innerHTML = generateCharacterSVG(char, 0);
       document.getElementById('chatHeaderName').textContent = `${char.name}, ${char.age}`;
@@ -3637,56 +3539,148 @@ ${canInviteToDate(cs)
       saveState(); navToScreen('messages');
     }
 
-    function performDatingPhysicalAction(act) {
+    async function performDatingPhysicalAction(act) {
       const char = getCharById(state.activeChatCharId), cs = state.charStates[char.id];
-      if (!char || !cs) return;
+      if (!char || !cs || cs.blocked || cs.isWaitingReply) return;
       if (char.isUnderage) { showToast('Hành động bị chặn: đối phương chưa đủ 18 tuổi.', 'warn'); return; }
+      const is18Act = act.includes('18');
+      if (is18Act && !cs.adultChatUnlocked) { return; }
+
+      const venueName = cs.datingTimeVenue?.name || 'chỗ hẹn';
       const labels = {
         hug: `[Hành động] Bạn ôm lấy ${char.name} thật ấm áp 🤗`,
         kiss: `[Hành động] Bạn nhẹ nhàng hôn lên má/môi ${char.name} 💋`,
         touch_18: `[18+] Bạn áp sát vuốt ve eo và đùi ${char.name} đầy táo bạo 🔥`,
-        public_tease_18: `[Public 18+] Ngay tại ${cs.datingTimeVenue?.name || 'chỗ hẹn'}, bạn lén luồn tay dưới bàn chạm vào đùi non và chỗ nhạy cảm của ${char.name} 🤫🔥`,
-        secret_corner_18: `[Lén lút 18+] Bạn kéo ${char.name} vào góc khuất tại điểm hẹn, hôn ngấu nghiến và vuốt ve đầy liều lĩnh 🔥🔞`,
+        public_tease_18: `[Public 18+] Ngay tại ${venueName}, bạn lén luồn tay dưới bàn chạm vào đùi non và chỗ nhạy cảm của ${char.name} 🤫🔥`,
+        secret_corner_18: `[Lén lút 18+] Bạn kéo ${char.name} vào góc khuất tại ${venueName}, hôn ngấu nghiến và vuốt ve đầy liều lĩnh 🔥🔞`,
         hotel_climax_18: `[18+] Hai bạn quấn lấy nhau cuồng nhiệt trên giường khách sạn 🔥🔞💦`
       };
-      if (act.includes('18') && !cs.adultChatUnlocked) { return; }
-      cs.messages.push({ sender: 'me', text: labels[act] || labels.hug });
+      const actionDescMap = {
+        hug: `ôm ${char.name} ấm áp`,
+        kiss: `hôn nhẹ lên má/môi ${char.name}`,
+        touch_18: `áp sát vuốt ve eo và đùi ${char.name} táo bạo`,
+        public_tease_18: `lén chạm vào đùi và chỗ nhạy cảm của ${char.name} ngay tại địa điểm đông người (${venueName})`,
+        secret_corner_18: `kéo ${char.name} vào góc khuất tại ${venueName} để hôn sâu và vuốt ve liều lĩnh`,
+        hotel_climax_18: `quấn lấy nhau cuồng nhiệt trên giường trong phòng khách sạn riêng tư`
+      };
+
+      const typingEl = document.getElementById('aiTypingIndicator');
+      cs.isWaitingReply = true;
+      cs.messages.push({ sender: 'me', text: labels[act] || labels.hug, time: getSimTimeInfo().fullLabel });
+      renderMessagesView();
 
       const pick = arr => arr[Math.floor(Math.random() * arr.length)];
       const pn = state.player.name;
-      let reply, dAff, dTru = 0, dInt;
+      let dAff = is18Act ? 14 : 7;
+      let dTru = is18Act ? 3 : 4;
+      let dInt = is18Act ? 20 : 10;
+      let reply = null;
 
       if (act === 'hug') {
-        if (cs.affection >= 30 || char.isScammer) { // kẻ lừa đảo luôn "thuận theo" để dụ người chơi
-          reply = pick([`Cái ôm của ${pn} ấm thật đấy, mình thấy yên tâm lạ ❤️`, `Hì, được ${pn} ôm thế này mình hơi ngại nhưng thích lắm 😊`, `Ôm chặt thêm chút nữa được không? Mình thấy bình yên ghê 💕`]);
+        if (cs.affection >= 30 || char.isScammer) {
           dAff = 8; dTru = 4; dInt = 10;
         } else {
-          reply = pick([`Ơ... mình mới quen ${pn} thôi, ôm thế này hơi nhanh nha 😳`, `Á, bất ngờ quá! Cho mình thêm thời gian làm quen đã nhé 😅`]);
           dAff = 0; dTru = -3; dInt = 2;
         }
       } else if (act === 'kiss') {
         if (cs.affection >= 55 || char.isScammer) {
-          reply = pick([`Ưm... mặt mình nóng ran rồi nè, ${pn} làm mình bối rối quá 😳💕`, `Trời ơi... tim mình đập mạnh quá trời luôn 😘`, `${pn} làm mình ngại chết đi được... nhưng mình thích 💋`]);
           dAff = 12; dTru = 5; dInt = 15;
         } else if (cs.affection >= 35) {
-          reply = pick([`Ơ... ${pn} bất ngờ quá, mình chưa sẵn sàng đâu, từ từ thôi nhé 😳`, `Mình quý ${pn} thật, nhưng chuyện này cho mình thêm chút thời gian nha...`]);
           dAff = 3; dTru = -2; dInt = 5;
         } else {
-          reply = pick([`Khoan đã! Tụi mình chưa thân đến mức đó đâu ${pn}, đừng làm vậy nữa 😠`, `Mình không thoải mái đâu, ${pn} tôn trọng mình chút nhé.`]);
           dAff = -12; dTru = -10; dInt = 0;
         }
-      } else if (act === 'touch_18') {
-        reply = pick([`Ưm... ${pn} táo bạo thật đấy, tim mình đập loạn nhịp rồi 🔥`, `Nhẹ thôi... mình ngại lắm đó 😳🔥`]);
-        dAff = 15; dInt = 20;
-      } else if (act === 'public_tease_18') {
-        reply = pick([`Ê... đang ở chỗ đông người mà, đừng nghịch thế 🤫`, `${pn} liều quá, lỡ ai nhìn thấy thì sao nè 😳`]);
-        dAff = 15; dInt = 20;
-      } else if (act === 'secret_corner_18') {
-        reply = pick([`Ở đây... lỡ có người đi qua thì sao... nhưng mình cũng không muốn dừng 😳🔥`, `${pn} hư thật đấy, nhỏ tiếng thôi nhé 🤫`]);
-        dAff = 15; dInt = 20;
-      } else { // hotel_climax_18
-        reply = pick([`Mình... mình ở đây với ${pn} cả đêm cũng được 🔥`, `Ôm mình chặt nữa đi, đừng đi đâu hết nhé 💕`]);
-        dAff = 15; dInt = 20;
+      }
+
+      try {
+        if (hasLiveGemini()) {
+          if (typingEl) typingEl.classList.remove('hidden');
+          const historySnippet = (cs.messages || []).slice(-12).map(m => `${m.sender === 'me' ? pn : char.name}: ${m.text}`).join('\n');
+          const sceneCtx = cs.inHotelDatingTime
+            ? `Đang ở trong phòng khách sạn riêng tư (${venueName}), chỉ có hai người.`
+            : (act === 'public_tease_18'
+              ? `Đang ngồi cùng nhau tại ${venueName} giữa không gian xung quanh có người qua lại, phải giữ ý lén lút.`
+              : (act === 'secret_corner_18'
+                ? `Đang ở góc khuất ít người chú ý tại ${venueName}, không gian kín đáo hơn nhưng vẫn ở nơi hẹn hò.`
+                : `Đang hẹn hò trực tiếp tại ${venueName}.`));
+          const toneGuide = is18Act
+            ? `Đây là hành động 18+ ("${actionDescMap[act] || act}"). Hãy phản hồi thật tự nhiên, chân thật, sống động và đúng ngữ cảnh ${sceneCtx} — không lặp lại một câu mẫu nhàm chán; có thể thể hiện sự bối rối, nhịp thở gấp, cảm xúc rạo rực, lo sợ bị bắt gặp (nếu ở chỗ công cộng/góc khuất) hoặc sự quấn quýt nồng nhiệt (nếu ở khách sạn), phù hợp với tính cách (${char.personality.join(', ')}) và mức thân mật hiện tại (Tình cảm ${cs.affection}%, Thân mật ${cs.intimacy || 20}%).`
+            : `Người chơi vừa ${actionDescMap[act] || act} trong bối cảnh ${sceneCtx}. Tình cảm hiện tại: ${cs.affection}%, Tin tưởng: ${cs.trust}%. Hãy phản hồi tự nhiên đúng cá tính.`;
+
+          const prompt = `Nhập vai nhân vật ${char.name} (${char.age}t, ${char.gender}, ${char.job}, ${char.location}) trong game hẹn hò HeartLink.
+Giọng điệu: ${char.speechStyle || 'tự nhiên'}. Xưng hô: ${getAgePronouns(char).ruleText}.
+${char.isScammer ? `Bí mật: bạn đang đóng kịch tán tỉnh để giăng bẫy (${char.scamType || 'lừa đảo'}), hãy tỏ ra thuận theo khéo léo để giữ chân người chơi.` : 'Bạn là người dùng thật.'}
+${toneGuide}
+Lịch sử gần đây:\n${historySnippet}
+Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân vật (tối đa 2-3 câu, tiếng Việt)","affectionDelta":${dAff},"trustDelta":${dTru}}`;
+
+          const llm = await callLiveGeminiAPIForChat(labels[act], char, cs);
+          if (llm && llm.reply) {
+            reply = llm.reply;
+            if (typeof llm.affectionDelta === 'number') dAff = Math.max(-25, Math.min(20, Math.round(llm.affectionDelta)));
+            if (typeof llm.trustDelta === 'number') dTru = Math.max(-20, Math.min(15, Math.round(llm.trustDelta)));
+          }
+        }
+      } finally {
+        cs.isWaitingReply = false;
+        if (typingEl) typingEl.classList.add('hidden');
+      }
+
+      if (!reply) {
+        if (act === 'hug') {
+          reply = (cs.affection >= 30 || char.isScammer)
+            ? pick([
+                `Cái ôm của ${pn} ấm thật đấy, ở cạnh bạn tự nhiên thấy nhẹ lòng hẳn 😊`,
+                `Hì, được ${pn} ôm thế này mình thấy yên tâm ghê, đừng buông vội nha ❤️`,
+                `Ôm chặt thêm chút nữa đi ${pn}, hôm nay mình thấy vui lắm 💕`
+              ])
+            : pick([
+                `Ơ... mình mới quen ${pn} thôi, ôm thế này hơi nhanh nha 😳`,
+                `Á, bất ngờ quá! Cho mình thêm thời gian làm quen đã nhé 😅`
+              ]);
+        } else if (act === 'kiss') {
+          if (cs.affection >= 55 || char.isScammer) {
+            reply = pick([
+              `Ưm... tự dưng mặt mình nóng ran lên luôn nè, ${pn} làm mình bối rối quá 😳💕`,
+              `Tim mình đập thình thịch luôn rồi kìa... hôn nhẹ nữa đi ${pn} 😘`,
+              `${pn} bất ngờ quá làm mình ngại ghê... nhưng mà thích thật 💋`
+            ]);
+          } else if (cs.affection >= 35) {
+            reply = pick([
+              `Ơ... ${pn} bất ngờ quá, mình chưa sẵn sàng đâu, từ từ thôi nhé 😳`,
+              `Mình quý ${pn} thật, nhưng chuyện này cho mình thêm chút thời gian nha...`
+            ]);
+          } else {
+            reply = pick([
+              `Khoan đã! Tụi mình chưa thân đến mức đó đâu ${pn}, đừng làm vậy nữa 😠`,
+              `Mình không thoải mái đâu, ${pn} tôn trọng mình chút nhé.`
+            ]);
+          }
+        } else if (act === 'touch_18') {
+          reply = pick([
+            `Ưm... ${pn} khẽ thôi, tay bạn chạm vào làm mình nổi da gà hết cả người rồi 🔥`,
+            `Nhẹ tay chút đi ${pn}... tự nhiên người mình nóng bừng lên mất thôi 😳🔥`,
+            `Bàn tay ${pn} lướt qua làm mình đứng không vững luôn á, đừng trêu mình nữa 😮‍💨🔥`
+          ]);
+        } else if (act === 'public_tease_18') {
+          reply = pick([
+            `Suỵt... đang ở ${venueName} đông người mà ${pn} dám nghịch lén vậy hả, lỡ ai nhìn thấy thì sao 🤫😳`,
+            `Trời ơi ${pn} liều thật đấy... bàn kế bên vừa quay qua nhìn kìa, giữ ý chút đi 😅🔥`,
+            `Ưm... ở ${venueName} mà ${pn} làm vậy làm mình phải cắn môi nhịn cười nãy giờ luôn á 🤫💋`
+          ]);
+        } else if (act === 'secret_corner_18') {
+          reply = pick([
+            `Ở góc khuất ${venueName} vắng người thế này mà ${pn} táo bạo quá... tim mình đập muốn rớt ra ngoài luôn rồi 🔥😳`,
+            `Nhỏ tiếng thôi nha ${pn}, góc này khuất đèn nhưng vẫn nghe tiếng bước chân qua lại đó 🤫💋`,
+            `Kéo mình vào đây rồi còn hôn kiểu này... ${pn} định làm mình mềm nhũn luôn hả 🔥😮‍💨`
+          ]);
+        } else {
+          reply = pick([
+            `Đóng cửa phòng lại rồi thì chẳng còn ai làm phiền nữa... ôm chặt mình và chiều mình đêm nay nhé ${pn} 🔥💕`,
+            `Không gian riêng tư thế này làm mình thả lỏng hết cỡ rồi... lại gần đây hôn mình đi ${pn} 💋🔥`,
+            `Cả đêm nay chỉ có hai đứa mình thôi, ${pn} cứ từ từ tận hưởng cùng mình nhé 🔥🌙`
+          ]);
+        }
       }
 
       cs.affection = Math.max(0, Math.min(100, cs.affection + dAff));
