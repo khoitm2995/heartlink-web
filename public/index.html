@@ -262,6 +262,19 @@
                 <option value="Tất cả">Tất cả (150 hồ sơ)</option>
               </select>
             </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Khu vực / Thành phố của bạn (Các hồ sơ sẽ tự động đổi chỗ ở theo bạn)</label>
+              <select id="selPlayerLocation" onchange="onPlayerLocationChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh</option>
+                <option value="Hà Nội">Hà Nội</option>
+                <option value="Đà Nẵng">Đà Nẵng</option>
+                <option value="Cần Thơ">Cần Thơ</option>
+                <option value="Đà Lạt, Lâm Đồng">Đà Lạt, Lâm Đồng</option>
+                <option value="Hải Phòng">Hải Phòng</option>
+                <option value="Huế">Huế</option>
+                <option value="Nha Trang, Khánh Hòa">Nha Trang, Khánh Hòa</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Nghề nghiệp</label>
               <select id="selPlayerJob" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
@@ -1199,7 +1212,69 @@
         c.photoCount = merged.length;
       });
 
+      result.forEach((c, idx) => {
+        c._baseLocation = c.location;
+        c._baseBio = c.bio;
+        c._baseDistance = c.distance;
+        c._districtIdx = idx;
+      });
+
       return result;
+    }
+
+    const CITY_DISTRICTS_MAP = {
+      "TP. Hồ Chí Minh": ["Quận 1, TP.HCM", "Quận 3, TP.HCM", "Quận 5, TP.HCM", "Quận 7, TP.HCM", "Phú Nhuận, TP.HCM", "Bình Thạnh, TP.HCM", "Thảo Điền, TP.HCM", "Gò Vấp, TP.HCM"],
+      "Hà Nội": ["Hoàn Kiếm, Hà Nội", "Ba Đình, Hà Nội", "Cầu Giấy, Hà Nội", "Đống Đa, Hà Nội", "Tây Hồ, Hà Nội", "Hai Bà Trưng, Hà Nội"],
+      "Đà Nẵng": ["Hải Châu, Đà Nẵng", "Sơn Trà, Đà Nẵng", "Ngũ Hành Sơn, Đà Nẵng", "Thanh Khê, Đà Nẵng", "Mỹ Khê, Đà Nẵng"],
+      "Cần Thơ": ["Ninh Kiều, Cần Thơ", "Bình Thủy, Cần Thơ", "Cái Răng, Cần Thơ", "An Khánh, Cần Thơ"],
+      "Đà Lạt, Lâm Đồng": ["Phường 1, Đà Lạt", "Phường 2, Đà Lạt", "Phường 4, Đà Lạt", "Hồ Xuân Hương, Đà Lạt", "Đồi Robin, Đà Lạt"],
+      "Hải Phòng": ["Hồng Bàng, Hải Phòng", "Ngô Quyền, Hải Phòng", "Lê Chân, Hải Phòng", "Hải An, Hải Phòng"],
+      "Huế": ["Phú Hội, Huế", "Vĩnh Ninh, Huế", "Thuận Hóa, Huế", "An Cựu, Huế"],
+      "Nha Trang, Khánh Hòa": ["Lộc Thọ, Nha Trang", "Vĩnh Hải, Nha Trang", "Phước Tân, Nha Trang", "Trần Phú, Nha Trang"]
+    };
+
+    function applyPlayerLocationToCharacters(cityName) {
+      const chosenCity = (cityName || (state.player && state.player.location) || "TP. Hồ Chí Minh").trim();
+      const districts = CITY_DISTRICTS_MAP[chosenCity];
+
+      RAW_CHARACTERS.forEach((c, idx) => {
+        if (!c._baseLocation) c._baseLocation = c.location;
+        if (!c._baseBio) c._baseBio = c.bio;
+        if (typeof c._baseDistance !== "number") c._baseDistance = c.distance || 3;
+
+        if (!districts || c.id === "char_sp_deadpool" || c.id === "char_sp_shehulk") {
+          c.location = c._baseLocation;
+          c.distance = c._baseDistance;
+          c.bio = c._baseBio;
+          return;
+        }
+
+        const newLoc = districts[(idx + (c._districtIdx || 0)) % districts.length];
+        const prevLoc = c.location;
+        c.location = newLoc;
+        c.distance = 1 + ((idx * 3 + (c._districtIdx || 0)) % 9);
+
+        if (prevLoc && c.bio && c.bio.includes(prevLoc)) {
+          c.bio = c.bio.replaceAll(prevLoc, newLoc);
+        } else if (c._baseLocation && c.bio && c.bio.includes(c._baseLocation)) {
+          c.bio = c.bio.replaceAll(c._baseLocation, newLoc);
+        } else if (c._baseBio) {
+          c.bio = c._baseBio.replace(/tại [^.,!]+/i, `tại ${newLoc}`);
+        }
+      });
+    }
+
+    function onPlayerLocationChange(newCity) {
+      if (!state.player) return;
+      state.player.location = newCity || "TP. Hồ Chí Minh";
+      applyPlayerLocationToCharacters(state.player.location);
+      saveState();
+      if (document.getElementById("view-swipe") && !document.getElementById("view-swipe").classList.contains("hidden")) {
+        renderActiveSwipeCard();
+      }
+      if (document.getElementById("view-profile") && !document.getElementById("view-profile").classList.contains("hidden")) {
+        renderProfileView();
+      }
     }
 
     const RAW_CHARACTERS = build150BalancedCharacters();
@@ -1912,7 +1987,15 @@
       else if (st === 'mekong_west') out = out.replace(/không/g, 'hổng').replace(/vậy/g, 'dzậy') + ' Thương quá trời quá đất nghen!';
       else if (st === 'genz_slang') out += ' Oke la, chill phết á!';
       else if (st === 'male_patriarch') out += ' Đàn ông lo việc lớn, phụ nữ tinh tế là phải biết lắng nghe trụ cột nhé.';
-      else if (st === 'female_outgoing') out = 'Ui trời ơi nghe thích ghê á! ' + out + ' Kể tiếp nghe với nè!';
+      else if (st === 'female_outgoing') {
+        const isGiftOrAction = /cảm ơn|món quà|tặng|ôm|hôn|chạm|rạo rực|nóng ran|khách sạn|ngủ|yêu/i.test(out);
+        if (isGiftOrAction) {
+          out = 'Ui trời ơi nghe thích ghê á! ' + out;
+        } else {
+          const tails = [' Vui ghê luôn á!', ' Nghe cuốn thật sự!', ' Đúng gu mình luôn nè!'];
+          out = 'Ui trời ơi nghe thích ghê á! ' + out + tails[out.length % tails.length];
+        }
+      }
       else if (st === 'fict_deadpool') out = '[Phá tường thứ 4] Ê người chơi đang cầm điện thoại ơi! ' + out + ' (Đừng méc Mike Khôi là tui đọc trộm code game nha 😂!)';
       else if (st === 'fict_shehulk') out = '[Phá tường thứ 4] Để luật sư Jennifer xem điều khoản game HeartLink cái nào! ' + out;
       const pr = getAgePronouns(char);
@@ -2059,6 +2142,7 @@
       setElVal('inpPlayerAge', p.age || 30);
       setElVal('selPlayerGender', g);
       setElVal('selTargetGender', p.targetGender || (g === 'Nam' ? 'Nữ' : (g === 'Nữ' ? 'Nam' : 'Tất cả')));
+      setElVal('selPlayerLocation', p.location || 'TP. Hồ Chí Minh');
       setElVal('inpPlayerBio', p.bio || '');
 
       const selJob = document.getElementById('selPlayerJob');
@@ -2085,6 +2169,7 @@
       state.player.age = 30;
       state.player.gender = 'Nam';
       state.player.targetGender = 'Nữ';
+      state.player.location = 'TP. Hồ Chí Minh';
       state.player.job = 'Trưởng phòng Digital Marketing';
       state.player.bio = 'Thích du lịch khám phá, cà phê cuối tuần và trò chuyện chân thành!';
       state.player.customAvatar = null;
@@ -2126,6 +2211,8 @@
       state.player.age = Math.max(18, Math.min(60, parseInt(document.getElementById('inpPlayerAge').value, 10) || 30));
       state.player.gender = document.getElementById('selPlayerGender').value;
       state.player.targetGender = document.getElementById('selTargetGender').value;
+      state.player.location = document.getElementById('selPlayerLocation')?.value || state.player.location || 'TP. Hồ Chí Minh';
+      applyPlayerLocationToCharacters(state.player.location);
       const customJob = (document.getElementById('inpCustomPlayerJob')?.value || '').trim();
       state.player.job = customJob || document.getElementById('selPlayerJob').value;
       const incRaw = document.getElementById('selPlayerIncome').value;
@@ -2147,7 +2234,7 @@
     function quickStartGame() { fillPresetPlayerProfile(); completePlayerSetup(); }
     function continueSavedGame() {
       const s = loadSavedState();
-      if (s && s.started) { state = s; initCharRuntimeStates(); navToScreen('swipe'); } else quickStartGame();
+      if (s && s.started) { state = s; applyPlayerLocationToCharacters(state.player?.location); initCharRuntimeStates(); navToScreen('swipe'); } else quickStartGame();
     }
 
     // =====================================================================
@@ -4351,6 +4438,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       const c14 = getCharById('char_14');
       const sp = document.getElementById('splashPreviewSvg');
       if (sp && c14) sp.innerHTML = generateCharacterSVG(c14, 0);
+      applyPlayerLocationToCharacters(state.player?.location);
       const saved = loadSavedState();
       if (saved && saved.started) document.getElementById('btnContinueSaved')?.classList.remove('hidden');
       populateHairStyleDropdownForGender(state.player.gender || 'Nam');
