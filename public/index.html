@@ -89,7 +89,7 @@
           <span>🎯</span><span class="hidden md:inline" id="realismModeLabel">Thường</span>
         </button>
         <button id="btnOpenAchievements" onclick="openAchievementsModal()" class="px-2 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold flex items-center gap-1 border border-amber-500/30 transition" title="Huy hiệu">
-          <span>🏆</span><span class="hidden sm:inline" id="headerAchCount">0/6</span>
+          <span>🏆</span><span class="hidden sm:inline" id="headerAchCount">0/28</span>
         </button>
         <button id="btnSoundToggle" onclick="toggleSound()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700 transition" title="Âm thanh">
           <span id="soundIcon">🔊</span>
@@ -260,19 +260,6 @@
                 <option value="Nam">Nam (60 hồ sơ)</option>
                 <option value="Phi nhị nguyên">LGBT / Phi nhị nguyên (30 hồ sơ)</option>
                 <option value="Tất cả">Tất cả (150 hồ sơ)</option>
-              </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Khu vực thành phố của bạn (Các hồ sơ sẽ tự động ghi theo thành phố bạn chọn)</label>
-              <select id="selPlayerLocation" onchange="onPlayerLocationChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh</option>
-                <option value="Hà Nội">Hà Nội</option>
-                <option value="Đà Nẵng">Đà Nẵng</option>
-                <option value="Cần Thơ">Cần Thơ</option>
-                <option value="Đà Lạt, Lâm Đồng">Đà Lạt, Lâm Đồng</option>
-                <option value="Hải Phòng">Hải Phòng</option>
-                <option value="Huế">Huế</option>
-                <option value="Nha Trang, Khánh Hòa">Nha Trang, Khánh Hòa</option>
               </select>
             </div>
             <div>
@@ -1212,56 +1199,7 @@
         c.photoCount = merged.length;
       });
 
-      result.forEach((c, idx) => {
-        c._baseLocation = c.location;
-        c._baseBio = c.bio;
-        c._baseDistance = c.distance;
-        c._districtIdx = idx;
-      });
-
       return result;
-    }
-
-    function applyPlayerLocationToCharacters(cityName) {
-      const chosenCity = (cityName || (state.player && state.player.location) || "TP. Hồ Chí Minh").trim();
-
-      RAW_CHARACTERS.forEach((c, idx) => {
-        if (!c._baseLocation) c._baseLocation = c.location;
-        if (!c._baseBio) c._baseBio = c.bio;
-        if (typeof c._baseDistance !== "number") c._baseDistance = c.distance || 3;
-
-        if (c.id === "char_sp_deadpool" || c.id === "char_sp_shehulk") {
-          c.location = c._baseLocation;
-          c.distance = c._baseDistance;
-          c.bio = c._baseBio;
-          return;
-        }
-
-        const prevLoc = c.location;
-        c.location = chosenCity;
-        c.distance = 1 + ((idx * 3 + (c._districtIdx || 0)) % 9);
-
-        if (c._baseBio && /tại [^.,!]+/i.test(c._baseBio)) {
-          c.bio = c._baseBio.replace(/tại [^.,!]+/i, `tại ${chosenCity}`);
-        } else if (prevLoc && c.bio && c.bio.includes(prevLoc)) {
-          c.bio = c.bio.replaceAll(prevLoc, chosenCity);
-        } else if (c._baseLocation && c.bio && c.bio.includes(c._baseLocation)) {
-          c.bio = c.bio.replaceAll(c._baseLocation, chosenCity);
-        }
-      });
-    }
-
-    function onPlayerLocationChange(newCity) {
-      if (!state.player) return;
-      state.player.location = newCity || "TP. Hồ Chí Minh";
-      applyPlayerLocationToCharacters(state.player.location);
-      saveState();
-      if (document.getElementById("view-swipe") && !document.getElementById("view-swipe").classList.contains("hidden")) {
-        renderActiveSwipeCard();
-      }
-      if (document.getElementById("view-profile") && !document.getElementById("view-profile").classList.contains("hidden")) {
-        renderProfileView();
-      }
     }
 
     const RAW_CHARACTERS = build150BalancedCharacters();
@@ -2121,7 +2059,6 @@
       setElVal('inpPlayerAge', p.age || 30);
       setElVal('selPlayerGender', g);
       setElVal('selTargetGender', p.targetGender || (g === 'Nam' ? 'Nữ' : (g === 'Nữ' ? 'Nam' : 'Tất cả')));
-      setElVal('selPlayerLocation', p.location || 'TP. Hồ Chí Minh');
       setElVal('inpPlayerBio', p.bio || '');
 
       const selJob = document.getElementById('selPlayerJob');
@@ -2148,7 +2085,6 @@
       state.player.age = 30;
       state.player.gender = 'Nam';
       state.player.targetGender = 'Nữ';
-      state.player.location = 'TP. Hồ Chí Minh';
       state.player.job = 'Trưởng phòng Digital Marketing';
       state.player.bio = 'Thích du lịch khám phá, cà phê cuối tuần và trò chuyện chân thành!';
       state.player.customAvatar = null;
@@ -2193,8 +2129,6 @@
       state.player.age = Math.max(18, Math.min(60, parseInt(document.getElementById('inpPlayerAge').value, 10) || 30));
       state.player.gender = document.getElementById('selPlayerGender').value;
       state.player.targetGender = document.getElementById('selTargetGender').value;
-      state.player.location = document.getElementById('selPlayerLocation')?.value || state.player.location || 'TP. Hồ Chí Minh';
-      applyPlayerLocationToCharacters(state.player.location);
       const customJob = (document.getElementById('inpCustomPlayerJob')?.value || '').trim();
       state.player.job = customJob || document.getElementById('selPlayerJob').value;
       const incRaw = document.getElementById('selPlayerIncome').value;
@@ -2216,7 +2150,7 @@
     function quickStartGame() { fillPresetPlayerProfile(); completePlayerSetup(); }
     function continueSavedGame() {
       const s = loadSavedState();
-      if (s && s.started) { state = s; applyPlayerLocationToCharacters(state.player?.location); initCharRuntimeStates(); navToScreen('swipe'); } else quickStartGame();
+      if (s && s.started) { state = s; initCharRuntimeStates(); navToScreen('swipe'); } else quickStartGame();
     }
 
     // =====================================================================
@@ -2267,7 +2201,7 @@
       if (momBadge) momBadge.textContent = state.matchedIds.length;
       document.getElementById('headerDayText').textContent = getSimTimeInfo().shortLabel;
       document.getElementById('navRemainCount').textContent = state.deckOrder.length;
-      document.getElementById('headerAchCount').textContent = `${(state.achievements || []).length}/6`;
+      document.getElementById('headerAchCount').textContent = `${(state.achievements || []).length}/${ACHIEVEMENTS_CATALOG.length}`;
     }
 
     function getCurrentSwipeCharacter() {
@@ -3389,6 +3323,7 @@ ${canInviteToDate(cs)
       const char = getCharById(state.activeChatCharId), cs = char ? state.charStates[char.id] : null;
       if (!char || !cs || !cs.scheduledDate) return;
       const sd = cs.scheduledDate;
+      state.scheduledDateCompleted = true;
       cs.scheduledDate = null;
       startDatingTimeSession(char, cs, sd.venue, {
         pickupNote: sd.pickupNote,
@@ -3573,6 +3508,9 @@ ${canInviteToDate(cs)
       currentActiveDateVenue = venue;
       cs.datesCount = (cs.datesCount || 0) + 1;
       cs.datingTimeVenue = venue;
+      if (!Array.isArray(cs.visitedVenueIds)) cs.visitedVenueIds = [];
+      const vKey = venue.id || venue.name;
+      if (vKey && !cs.visitedVenueIds.includes(vKey)) cs.visitedVenueIds.push(vKey);
 
       // QUY TẮC: Nếu CHƯA từng bật chế độ 18+ với đối tượng lần nào -> đi khách sạn / nhà riêng dẫn thẳng tới đoạn kết luôn (không hiện Dating Time 18+)
       if (isOvernight && !cs.hasEverUnlocked18) {
@@ -3618,7 +3556,10 @@ ${canInviteToDate(cs)
       if (!cs.actionStreakCounts || typeof cs.actionStreakCounts !== 'object') {
         cs.actionStreakCounts = {};
       }
-      // Không reset bộ đếm khi đổi hành động khác để tránh farm điểm tình cảm nhanh
+      // Tăng bộ đếm lặp liên tiếp của riêng hành động act, reset bộ đếm của các hành động khác
+      Object.keys(cs.actionStreakCounts).forEach(k => {
+        if (k !== act) cs.actionStreakCounts[k] = 0;
+      });
       const streakCount = (cs.actionStreakCounts[act] || 0) + 1;
       cs.actionStreakCounts[act] = streakCount;
       const isSpammingAffection = streakCount > 2;
@@ -4054,6 +3995,9 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       }
       state.player.balance -= cost;
       state.finance.giftSpent += cost;
+      if (isSuitable && affDelta > 0 && (Number(cost) || 0) >= 2000000) {
+        state.luxuryLikedGiftDone = true;
+      }
       cs.affection = Math.max(0, Math.min(100, cs.affection + affDelta));
       cs.trust = Math.max(0, Math.min(100, cs.trust + truDelta));
       const ctxLabel = ctx === 'pre_date' ? ' (Quà trước buổi hẹn)' : (ctx === 'dating' ? ' (Quà trong buổi hẹn)' : '');
@@ -4291,8 +4235,261 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       if (state.activeChatCharId) renderActiveChatRoom();
     }
 
+    function recordEndingSeenGlobally(endingKey) {
+      if (!endingKey) return;
+      if (!Array.isArray(state.seenEndings)) state.seenEndings = [];
+      if (!state.seenEndings.includes(endingKey)) state.seenEndings.push(endingKey);
+      try {
+        const raw = localStorage.getItem('heartlink_all_seen_endings_v1');
+        const arr = raw ? JSON.parse(raw) : [];
+        const set = new Set(Array.isArray(arr) ? arr : []);
+        set.add(endingKey);
+        localStorage.setItem('heartlink_all_seen_endings_v1', JSON.stringify([...set]));
+      } catch (e) {}
+    }
+
+    function getAllSeenEndings() {
+      const set = new Set(Array.isArray(state.seenEndings) ? state.seenEndings : []);
+      try {
+        const raw = localStorage.getItem('heartlink_all_seen_endings_v1');
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) arr.forEach(k => set.add(k));
+      } catch (e) {}
+      return set;
+    }
+
+    const ACHIEVEMENTS_CATALOG = [
+      {
+        id: "trap_thu_thiet",
+        title: "Trap thứ thiệt",
+        reason: "Mập mờ / FWB với 5 đối tượng khác nhau.",
+        check: (st) => {
+          const fwbList = Array.isArray(st.fwbPartners) ? st.fwbPartners : [];
+          if (fwbList.length >= 5) return true;
+          return Object.values(st.charStates || {}).filter(cs => cs && cs.fwbAccepted).length >= 5;
+        }
+      },
+      {
+        id: "bat_dau_ket_noi",
+        title: "Tín hiệu đầu tiên",
+        reason: "Match thành công với đối tượng đầu tiên trên HeartLink.",
+        check: (st) => (st.matchedIds || []).length >= 1
+      },
+      {
+        id: "hoi_dong_match",
+        title: "Đắt show quẹt phải",
+        reason: "Match thành công với 10 đối tượng khác nhau.",
+        check: (st) => (st.matchedIds || []).length >= 10
+      },
+      {
+        id: "tho_san_lua_dao",
+        title: "Thợ săn lừa đảo",
+        reason: "Báo cáo và vạch mặt chính xác 1 tài khoản lừa đảo hoặc khai gian tuổi dưới 18.",
+        check: (st) => (st.scamDetectedCount || 0) >= 1
+      },
+      {
+        id: "khac_tinh_16_bay",
+        title: "Khắc tinh ma trận lừa đảo",
+        reason: "Phát hiện và báo cáo chính xác 5 tài khoản lừa đảo / vi phạm.",
+        check: (st) => (st.scamDetectedCount || 0) >= 5
+      },
+      {
+        id: "khang_cu_thanh_cong",
+        title: "Bản lĩnh không lung lay",
+        reason: "Từ chối dứt khoát lời mời đầu tư / vay tiền / chuyển khoản mập mờ từ kẻ lừa đảo.",
+        check: (st) => !!(st.refusedScamOffer)
+      },
+      {
+        id: "buoi_hen_dau_tien",
+        title: "Bước ra ngoài đời",
+        reason: "Hoàn thành buổi hẹn hò ngoài đời thực đầu tiên.",
+        check: (st) => Object.values(st.charStates || {}).some(cs => cs && (cs.datesCount || 0) >= 1)
+      },
+      {
+        id: "nha_tai_tro_hao_phong",
+        title: "Hào phóng đúng lúc",
+        reason: "Trả hóa đơn hẹn hò hoặc chi quà tặng cho đối phương.",
+        check: (st) => (st.finance?.giftSpent || 0) > 0 || Object.values(st.charStates || {}).some(cs => cs && cs.paidFullBill)
+      },
+      {
+        id: "tang_qua_trung_gu",
+        title: "Tâm lý hợp gu",
+        reason: "Tặng món quà được đối phương yêu thích và tăng điểm tình cảm.",
+        check: (st) => Object.values(st.charStates || {}).some(cs => cs && Array.isArray(cs.likedGifts) && cs.likedGifts.length > 0) || !!(st.finance?.giftSpent > 0 && Object.values(st.charStates || {}).some(cs => cs && (cs.affection || 0) > 22))
+      },
+      {
+        id: "qua_khong_hop_gu",
+        title: "Đo lường ranh giới",
+        reason: "Tặng món quà không hợp gu khiến đối phương giảm điểm hoặc cắt đứt mối quan hệ.",
+        check: (st) => Object.values(st.charStates || {}).some(cs => cs && (cs.blocked || cs.unmatched || (cs.affection || 0) < 22) && (st.finance?.giftSpent || 0) > 0)
+      },
+      {
+        id: "nha_dieu_tra_chan_tuong",
+        title: "Mắt thần soi hồ sơ",
+        reason: "Thực hiện soi hồ sơ hoặc gọi Video Call để kiểm chứng đối phương.",
+        check: (st) => Object.values(st.charStates || {}).some(cs => cs && (cs.investigated || cs.videoCalled))
+      },
+      {
+        id: "pha_tuong_thu_4",
+        title: "Phá vỡ bức tường thứ 4",
+        reason: "Match và trò chuyện với nhân vật phá tường thứ 4 (Deadpool hoặc She-Hulk).",
+        check: (st) => ["char_sp_deadpool", "char_sp_shehulk"].some(id => (st.matchedIds || []).includes(id) && (st.charStates?.[id]?.messages || []).some(m => m.sender === "me"))
+      },
+      {
+        id: "gap_nha_lam_game",
+        title: "Chạm trán nhà làm game",
+        reason: "Match và trò chuyện với Mike Khôi.",
+        check: (st) => (st.matchedIds || []).includes("char_00_creator") && (st.charStates?.["char_00_creator"]?.messages || []).some(m => m.sender === "me")
+      },
+      {
+        id: "nhip_dap_90",
+        title: "Rung động mãnh liệt",
+        reason: "Đưa chỉ số Tình cảm với một đối tượng đạt từ 90% trở lên.",
+        check: (st) => Object.values(st.charStates || {}).some(cs => cs && (cs.affection || 0) >= 90)
+      },
+      {
+        id: "dem_18_cong",
+        title: "Đêm không ngủ 18+",
+        reason: "Mở khóa và trải nghiệm chế độ 18+ hợp lệ với đối tượng đủ 18 tuổi.",
+        check: (st) => !!(st.unlocked18PlusAny) || Object.values(st.charStates || {}).some(cs => cs && cs.hasEverUnlocked18)
+      },
+      {
+        id: "tang_2_khong_nghi",
+        title: "Cuộc vui chưa muốn dừng",
+        reason: "Rủ đối phương đi tiếp Tăng 2 sau khi thanh toán hóa đơn buổi hẹn.",
+        check: (st) => !!(st.didSecondRound)
+      },
+      {
+        id: "to_tinh_thanh_cong",
+        title: "Lời tỏ tình vang vọng",
+        reason: "Tỏ tình thành công và được đối phương đồng ý trở thành người yêu.",
+        check: (st) => !!(st.confessedSuccess) || Object.values(st.charStates || {}).some(cs => cs && (cs.relPhase || 0) >= 5)
+      },
+      {
+        id: "ben_do_tron_ven",
+        title: "Bến đỗ trọn vẹn",
+        reason: "Đạt kết thúc mối quan hệ nghiêm túc hoặc gắn bó trăm năm.",
+        check: (st) => !!(st.marriageEndingDone)
+      },
+      {
+        id: "tro_chuyen_khong_hoi_ket",
+        title: "Trò chuyện không hồi kết",
+        reason: "Trao đổi ít nhất 16 tin nhắn với cùng một đối tượng trong một mạch trò chuyện.",
+        check: (st) => Object.values(st.charStates || {}).some(cs => cs && (cs.messages || []).filter(m => m.sender !== "system").length >= 16)
+      },
+      {
+        id: "khach_quen_lich_hen",
+        title: "Khách quen lịch hẹn",
+        reason: "Đặt lịch hẹn sang ngày khác và đến điểm hẹn sau khi lịch đã sẵn sàng.",
+        check: (st) => !!(st.scheduledDateCompleted)
+      },
+      {
+        id: "doi_gio_khong_gian",
+        title: "Đổi gió không gian",
+        reason: "Từng hẹn hò tại ít nhất 4 loại địa điểm khác nhau.",
+        check: (st) => {
+          const venues = new Set();
+          Object.values(st.charStates || {}).forEach(cs => {
+            if (cs && Array.isArray(cs.visitedVenueIds)) cs.visitedVenueIds.forEach(v => venues.add(v));
+          });
+          return venues.size >= 4;
+        }
+      },
+      {
+        id: "bac_thay_bat_bai",
+        title: "Bậc thầy bắt bài",
+        reason: "Báo cáo chính xác ít nhất 3 tài khoản vi phạm / lừa đảo khác nhau.",
+        check: (st) => (st.scamDetectedCount || 0) >= 3
+      },
+      {
+        id: "qua_tang_chuan_gu_cao_cap",
+        title: "Quà tặng chuẩn gu cao cấp",
+        reason: "Tặng món quà có giá trị từ 2.000.000đ trở lên và được đối phương đón nhận tích cực.",
+        check: (st) => !!(st.luxuryLikedGiftDone)
+      },
+      {
+        id: "ke_phan_dien_duyen_dang",
+        title: "Kẻ phản diện duyên dáng",
+        reason: "Match và gửi tin nhắn trò chuyện với Joker, Loki hoặc Harley Quinn.",
+        check: (st) => ["char_sp_joker", "char_sp_loki", "char_sp_harley"].some(id => (st.matchedIds || []).includes(id) && (st.charStates?.[id]?.messages || []).some(m => m.sender === "me"))
+      },
+      {
+        id: "ti_phu_giua_ma_tran",
+        title: "Tỉ phú giữa ma trận",
+        reason: "Đạt số dư ví từ 80.000.000đ trở lên sau khi đã chi tiền hẹn hò hoặc quà tặng.",
+        check: (st) => (st.player?.balance || 0) >= 80000000 && (((st.finance?.datingSpent || 0) + (st.finance?.giftSpent || 0)) > 0)
+      },
+      {
+        id: "chinh_phuc_trai_tim_sat_da",
+        title: "Chinh phục trái tim sắt đá",
+        reason: "Đưa Tình cảm với một nhân vật chân thành/nghiêm túc lên 100% và đạt kết thúc viên mãn.",
+        check: (st) => !!(st.marriageEndingDone) && Object.keys(st.charStates || {}).some(cid => {
+          const c = RAW_CHARACTERS.find(x => x.id === cid);
+          const cs = st.charStates[cid];
+          return c && !c.isScammer && ["genuine_love", "genuine_strict", "single_parent"].includes(c.archetype) && (cs?.affection || 0) >= 100;
+        })
+      },
+      {
+        id: "bac_thay_16_cam_bay",
+        title: "Bậc thầy 16 cạm bẫy",
+        reason: "Báo cáo và vạch mặt chính xác ít nhất 10 tài khoản vi phạm / lừa đảo trong toàn bộ 150 hồ sơ.",
+        check: (st) => (st.scamDetectedCount || 0) >= 10
+      },
+      {
+        id: "chua_te_da_tuyen",
+        title: "Chúa tể đa tuyến",
+        reason: "Trải nghiệm ít nhất 3 loại kết thúc khác nhau qua các hành trình chơi.",
+        check: (st) => getAllSeenEndings().size >= 3
+      }
+    ];
+
+    function checkAchievements(silentToast = false) {
+      if (!Array.isArray(state.achievements)) state.achievements = [];
+      let newlyUnlocked = [];
+      ACHIEVEMENTS_CATALOG.forEach(ach => {
+        if (state.achievements.includes(ach.id)) return;
+        try {
+          if (ach.check(state)) {
+            state.achievements.push(ach.id);
+            newlyUnlocked.push(ach);
+          }
+        } catch (e) {}
+      });
+      if (newlyUnlocked.length > 0) {
+        updateTopBarStats();
+        if (!silentToast) {
+          newlyUnlocked.forEach(ach => {
+            showToast(`🏆 Thành tựu mới: ${ach.title}!`, 'success');
+          });
+        }
+      }
+      return newlyUnlocked;
+    }
+
     function openAchievementsModal() {
-      openUniversalModal('🏆 Huy Hiệu Thành Tựu', `<p class="text-xs">Bạn đã phát hiện <strong>${state.scamDetectedCount}</strong> kẻ lừa đảo trong 150 hồ sơ!</p>`);
+      checkAchievements(true);
+      const earned = new Set(state.achievements || []);
+      const rows = ACHIEVEMENTS_CATALOG.map(ach => {
+        const done = earned.has(ach.id);
+        if (done) {
+          return `<div class="p-3 rounded-2xl bg-amber-500/15 border border-amber-400/50 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-xs sm:text-sm font-extrabold text-amber-200">🏆 ${ach.title}</strong>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 text-[10px] font-bold">Đã đạt</span>
+            </div>
+            <p class="text-xs text-slate-200">${ach.reason}</p>
+          </div>`;
+        }
+        return `<div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+          <strong class="text-xs sm:text-sm font-bold text-slate-300">🔒 ${ach.title}</strong>
+          <span class="text-[10px] text-slate-500 font-semibold">Chưa mở khóa</span>
+        </div>`;
+      }).join('');
+
+      openUniversalModal(
+        `🏆 Thành Tựu (${earned.size}/${ACHIEVEMENTS_CATALOG.length})`,
+        `<div class="space-y-2 max-h-[62vh] overflow-y-auto custom-scroll pr-1">${rows}</div>`
+      );
     }
 
     function openScampediaModal() {
@@ -4321,6 +4518,12 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
         bad_blackmailed: { badge: "CẢNH BÁO ĐỎ", title: "📸 Bị Tống Tiền Tại Khách Sạn", desc: "Bài học đắt giá về việc đi vào không gian riêng tư quá sớm với người lạ." },
         bad_emotional_exploited: { badge: "CẢNH BÁO ĐỎ", title: "💔 Bị Lợi Dụng Tình Cảm", desc: "Đối phương chỉ lợi dụng tình cảm của bạn để trục lợi." }
       };
+      recordEndingSeenGlobally(key);
+      if (key === 'good_marriage' || key === 'good_lovers' || key === 'good_creator_date') {
+        state.marriageEndingDone = true;
+      }
+      checkAchievements();
+      saveState();
       const ed = map[key] || map.neutral_learned_lesson;
       navToScreen('ending');
       document.getElementById('endingCategoryBadge').textContent = ed.badge;
@@ -4430,6 +4633,14 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       state.ignoredRedFlags = [];
       state.scamDetectedCount = 0;
       state.achievements = [];
+      state.fwbPartners = [];
+      state.refusedScamOffer = false;
+      state.didSecondRound = false;
+      state.confessedSuccess = false;
+      state.marriageEndingDone = false;
+      state.scheduledDateCompleted = false;
+      state.luxuryLikedGiftDone = false;
+      state.seenEndings = [];
       Object.keys(aiChoicePending).forEach(k => delete aiChoicePending[k]);
       Object.keys(aiChoiceFailed).forEach(k => delete aiChoiceFailed[k]);
       initCharRuntimeStates();
@@ -4444,7 +4655,6 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       const c14 = getCharById('char_14');
       const sp = document.getElementById('splashPreviewSvg');
       if (sp && c14) sp.innerHTML = generateCharacterSVG(c14, 0);
-      applyPlayerLocationToCharacters(state.player?.location);
       const saved = loadSavedState();
       if (saved && saved.started) document.getElementById('btnContinueSaved')?.classList.remove('hidden');
       populateHairStyleDropdownForGender(state.player.gender || 'Nam');
