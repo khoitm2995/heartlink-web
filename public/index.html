@@ -2950,8 +2950,10 @@ Trả về DUY NHẤT JSON:
 Lưu ý:
 - Đặt "isAdultTrigger": true NẾU tin nhắn mới của người chơi mang ý khơi gợi 18+, gạ gẫm qua đêm, hỏi hành động nhạy cảm/đụng chạm cơ thể (VD: sờ vòng 1, hôn sâu, lên giường...).
 ${canInviteToDate(cs)
-  ? `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Đã qua giai đoạn làm quen ban đầu (đã nhắn ${getPlayerMsgCount(cs)} tin). CHỈ đặt "dateInvite": {"venue":"tên địa điểm cụ thể bạn rủ đi","estimatedCost":250000,"time":"Buổi tối nay"} (hoặc "Buổi tối mai", "Buổi chiều mai") NẾU đang nhắn tin qua app (chưa gặp mặt) và trong "reply" bạn THẬT SỰ CHỦ ĐỘNG rủ người chơi đi hẹn hò tới một nơi cụ thể; còn không thì để "dateInvite": null.`
-  : `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Mới ở giai đoạn Chào hỏi / Làm quen (mới nhắn ${getPlayerMsgCount(cs)}/${INVITE_UNLOCK_MSGS} tin trước khi mở hẹn hò). TUYỆT ĐỐI KHÔNG chủ động rủ đi chơi hay hẹn hò ngoài đời trong "reply", và LUÔN ĐẶT "dateInvite": null.`}`;
+  ? (char.gender === 'Nữ'
+      ? `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Đã nói chuyện khá lâu (đã nhắn ${getPlayerMsgCount(cs)} tin). Vì nhân vật là NỮ nên giữ nét duyên dáng: nếu chưa hẹn gặp, có thể khéo léo GỢI Ý MỞ một địa điểm hay hoạt động muốn thử (ví dụ: "Nghe nói ở ${char.location} có quán cà phê acoustic / tiệm bánh / rạp phim hay lắm, hôm nào rảnh đi thử chắc thích ghê 😊") để người chơi chủ động mời; LUÔN ĐẶT "dateInvite": null (không tự bật popup mời trực tiếp).`
+      : `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Đã nói chuyện khá lâu (đã nhắn ${getPlayerMsgCount(cs)} tin). Vì nhân vật là NAM/phi giới tính và đã quen đủ lâu, nếu đang nhắn tin qua app (chưa gặp mặt) và mức thiện cảm tốt, hãy CHỦ ĐỘNG rủ người chơi đi hẹn hò tới một địa điểm cụ thể (ví dụ quán cà phê, nhà hàng, rạp phim...) và đặt "dateInvite": {"venue":"tên địa điểm cụ thể bạn rủ đi","estimatedCost":250000,"time":"Buổi tối nay"} (hoặc "Buổi tối mai", "Buổi chiều mai"); nếu không rủ thì để "dateInvite": null.`)
+  : `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Mới ở giai đoạn Chào hỏi / Làm quen (mới nhắn ${getPlayerMsgCount(cs)}/${INVITE_UNLOCK_MSGS} tin trước khi mở hẹn hò). TUYỆT ĐỐI KHÔNG chủ động rủ hay gợi ý đi hẹn hò ngoài đời trong "reply", và LUÔN ĐẶT "dateInvite": null.`}`;
 
       try {
         const useDirectKey = !!aiConfig.apiKey;
@@ -3068,12 +3070,21 @@ ${canInviteToDate(cs)
 
       cs.affection = Math.max(0, Math.min(100, cs.affection + affD));
       cs.trust = Math.max(0, Math.min(100, cs.trust + truD));
+      const nudgeRes = maybeBuildLongChatDateAction(char, cs, finalReply, detectedInvite);
+      if (nudgeRes && nudgeRes.appendReply) {
+        finalReply = `${finalReply}
+
+${nudgeRes.appendReply}`;
+      }
       cs.messages.push({ sender: 'them', text: finalReply, time: getSimTimeInfo().fullLabel });
+      if (nudgeRes && nudgeRes.systemHint) {
+        cs.messages.push({ sender: 'system', text: nudgeRes.systemHint });
+      }
       maybeAutoShiftPeriodAfterChat(char, cs);
       saveState(); updateTopBarStats(); renderMessagesView();
 
-      if (!cs.inDatingTime && !cs.blocked && !char.isUnderage && canInviteToDate(cs)) {
-        const inv = detectedInvite || detectPartnerDateInviteOffline(finalReply, char, cs);
+      if (!cs.inDatingTime && !cs.blocked && !char.isUnderage && canInviteToDate(cs) && char.gender !== 'Nữ') {
+        const inv = (nudgeRes && nudgeRes.directInvite) || detectedInvite || detectPartnerDateInviteOffline(finalReply, char, cs);
         if (inv && inv.venue) openInstantInvitePopup(char, inv, finalReply);
       }
     }
@@ -3114,6 +3125,65 @@ ${canInviteToDate(cs)
       if (/cà phê|cafe|coffee|trà sữa|trà chiều/.test(low)) return 160000;
       if (/công viên|đi dạo|phố đi bộ/.test(low)) return 80000;
       return 300000;
+    }
+
+    function maybeBuildLongChatDateAction(char, cs, replyText, existingInvite = null) {
+      if (!char || !cs || cs.blocked || cs.inDatingTime || char.isUnderage || cs.scheduledDate) return null;
+      const pMsgs = getPlayerMsgCount(cs);
+      if (pMsgs < INVITE_UNLOCK_MSGS) return null;
+      if (char.isScammer && cs.activeScamOfferStage > 0) return null;
+
+      // Chỉ kích hoạt định kỳ sau khi trò chuyện khá lâu (mốc tin thứ 10, sau đó mỗi 6 tin của người chơi nếu chưa hẹn)
+      const lastTriggerMsg = cs.lastAutoDateNudgeMsg || 0;
+      const isDue = (pMsgs >= 10 && lastTriggerMsg === 0) || (pMsgs - lastTriggerMsg >= 6);
+      if (!isDue) return null;
+
+      const minAff = char.isScammer ? 28 : 38;
+      if ((cs.affection || 0) < minAff) return null;
+
+      const loc = char.location || state.player.location || 'TP. Hồ Chí Minh';
+      const femaleVenueHints = [
+        { venue: 'Quán Cà Phê Acoustic & Sách', hint: `Nói chuyện với ${state.player.name} hợp gu ghê á 😊. Dạo này ở ${loc} có mấy quán cà phê acoustic ấm cúng lắm, hôm nào rảnh đi ngồi thư giãn chắc thích lắm đó!` },
+        { venue: 'Rạp Chiếu Phim CGV / IMAX', hint: `Tụi mình trò chuyện cũng nhiều rồi nè ✨. Cuối tuần này rạp đang chiếu mấy phim hay lắm, hôm nào rảnh đi xem phim chắc vui ghê ha ${state.player.name}?` },
+        { venue: 'Nhà Hàng Bình Dân / Lẩu Nướng', hint: `Nhắn tin với ${state.player.name} cuốn ghê luôn á 😊. Ở ${loc} có quán lẩu nướng ngon lắm, hôm nào rảnh hai đứa đi ăn thử chắc hợp khẩu vị đó!` },
+        { venue: 'Công Viên Bến Bạch Đằng / Phố Đi Bộ', hint: `Tối ở ${loc} gió mát lắm nè 🌙. Hôm nào rảnh đi dạo phố đi bộ trò chuyện trực tiếp chắc còn nhiều chuyện để kể hơn nữa á ${state.player.name}!` }
+      ];
+
+      const maleDirectInvites = [
+        { venue: 'Quán Cà Phê Acoustic & Sách', id: 'cafe', cost: 160000, time: 'Buổi tối mai', line: `Nói chuyện với ${state.player.name} hợp thật sự! Tối mai mình mời ${state.player.name} đi Quán Cà Phê Acoustic & Sách trò chuyện trực tiếp nhé?` },
+        { venue: 'Nhà Hàng Bình Dân / Lẩu Nướng', id: 'casual_rest', cost: 340000, time: 'Buổi tối mai', line: `Tụi mình trò chuyện cũng khá lâu rồi, tối mai để mình rủ ${state.player.name} đi ăn tối ở Nhà Hàng Lẩu Nướng nha!` },
+        { venue: 'Rạp Chiếu Phim CGV / IMAX', id: 'cinema', cost: 360000, time: 'Buổi chiều mai', line: `Cuối tuần rảnh không ${state.player.name}? Chiều mai mình rủ bạn đi xem phim ở Rạp Chiếu Phim CGV nhé!` }
+      ];
+
+      cs.lastAutoDateNudgeMsg = pMsgs;
+      const pickIdx = (pMsgs + (char.age || 0)) % femaleVenueHints.length;
+
+      if (char.gender === 'Nữ') {
+        // Đối tượng NỮ: khéo léo gợi ý địa điểm hẹn hò để người chơi chủ động mời (không bật popup trực tiếp)
+        const alreadyMentioned = /cà phê|quán|rạp|xem phim|ăn tối|đi dạo|hẹn|gặp/.test((replyText || '').toLowerCase());
+        const chosen = femaleVenueHints[pickIdx];
+        return {
+          appendReply: alreadyMentioned ? null : applyDialectFlavor(char, chosen.hint),
+          systemHint: `💡 ${char.name} đang bật đèn xanh gợi ý địa điểm (${chosen.venue}) — bạn có thể bấm nút [📅 Hẹn Hò] phía trên để chủ động mời cô ấy!`,
+          directInvite: null
+        };
+      } else {
+        // Đối tượng NAM (hoặc Phi nhị nguyên): chủ động rủ đi hẹn hò trực tiếp
+        if (existingInvite || detectPartnerDateInviteOffline(replyText, char, cs)) {
+          return { appendReply: null, systemHint: null, directInvite: existingInvite };
+        }
+        const chosenM = maleDirectInvites[pickIdx % maleDirectInvites.length];
+        return {
+          appendReply: applyDialectFlavor(char, chosenM.line),
+          systemHint: null,
+          directInvite: {
+            venue: chosenM.venue,
+            venueId: chosenM.id,
+            estimatedCost: chosenM.cost,
+            time: chosenM.time
+          }
+        };
+      }
     }
 
     function detectPartnerDateInviteOffline(replyText, char, cs) {
@@ -3158,9 +3228,23 @@ ${canInviteToDate(cs)
       const res = ruleRes.handled ? ruleRes : analyzePlayerFreeTextIntent(text, char, cs);
       cs.affection = Math.max(0, Math.min(100, cs.affection + (ruleRes.handled ? res.affDelta : (opt.aff || res.affDelta))));
       cs.trust = Math.max(0, Math.min(100, cs.trust + (ruleRes.handled ? res.trustDelta : (opt.tru || res.trustDelta))));
-      cs.messages.push({ sender: 'them', text: res.reply, time: getSimTimeInfo().fullLabel });
+      let branchReply = res.reply;
+      const nudgeRes = maybeBuildLongChatDateAction(char, cs, branchReply, null);
+      if (nudgeRes && nudgeRes.appendReply) {
+        branchReply = `${branchReply}
+
+${nudgeRes.appendReply}`;
+      }
+      cs.messages.push({ sender: 'them', text: branchReply, time: getSimTimeInfo().fullLabel });
+      if (nudgeRes && nudgeRes.systemHint) {
+        cs.messages.push({ sender: 'system', text: nudgeRes.systemHint });
+      }
       maybeAutoShiftPeriodAfterChat(char, cs);
       saveState(); updateTopBarStats(); renderMessagesView();
+      if (!cs.inDatingTime && !cs.blocked && !char.isUnderage && canInviteToDate(cs) && char.gender !== 'Nữ') {
+        const inv = (nudgeRes && nudgeRes.directInvite) || detectPartnerDateInviteOffline(branchReply, char, cs);
+        if (inv && inv.venue) openInstantInvitePopup(char, inv, branchReply);
+      }
     }
 
     function regenerateAIChoicesForActiveChat() {
@@ -4819,6 +4903,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
     function openInstantInvitePopup(char, invData, inviteMessage) {
       const cs = char ? state.charStates[char.id] : null;
       if (!char || !cs || cs.blocked || cs.inDatingTime || !canInviteToDate(cs)) return;
+      if (char.gender === 'Nữ') return;
       const cost = Math.max(50000, Math.round(Number(invData.estimatedCost) || estimateVenueCost(invData.venue)));
       const low = (invData.venue || '').toLowerCase();
       const vid = invData.venueId || (/khách sạn|homestay|nhà nghỉ/.test(low) ? 'hotel' : (/nhà riêng|căn hộ/.test(low) ? 'private_home' : 'custom'));
