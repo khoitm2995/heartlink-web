@@ -1855,7 +1855,7 @@
       activeChatCharId: null, charStates: {}, reportsLog: [], ignoredRedFlags: [], scamDetectedCount: 0, achievements: []
     };
 
-    let aiConfig = { apiKey: '', useProxy: true, model: 'gemini-2.5-flash-lite' };
+    let aiConfig = { apiKey: '', useProxy: true, model: 'gemini-3.5-flash-lite' };
     try { const k = localStorage.getItem('heartlink_gemini_api_key'); if (k) aiConfig.apiKey = k; } catch (e) {}
 
     function hasLiveGemini() {
