@@ -2468,15 +2468,34 @@
     // =====================================================================
     // GỢI Ý TIN NHẮN THEO GIAI ĐOẠN (Chào hỏi -> Làm quen -> Được rủ đi chơi) + GEMINI
     // =====================================================================
-    // Số tin nhắn người chơi phải gửi trong giai đoạn chào hỏi trước khi được rủ đi chơi.
-    const GREETING_PHASE_MSGS = 3;
+    // 5 giai đoạn chat chân thực (chào hỏi ngắn 2 tin; các giai đoạn sau giãn dài + gắn với hẹn hò thực tế & chỉ số):
+    // - GĐ 1 (Chào hỏi): 2 tin đầu của người chơi (n < 2) — ngắn gọn, mở đầu
+    // - GĐ 2 (Làm quen & Tìm hiểu): tin thứ 3 – 8 của người chơi (2 <= n < 9) — đủ lâu để hiểu sở thích/công việc trước khi rủ đi hẹn hò
+    // - GĐ 3 (Mở rộng kết nối & Hẹn hò): từ tin thứ 9 trở đi (n >= 9) — mở khóa rủ hẹn hò ngoài đời; lừa đảo chỉ tự động tung bẫy từ lượt 13 trở đi
+    // - GĐ 4 (Gắn kết sâu hơn): tin thứ 16+ VÀ đã hẹn hò ngoài đời >= 1 lần VÀ Tình cảm >= 55%
+    // - GĐ 5 (Thân thiết & Cam kết): tin thứ 24+ VÀ đã hẹn hò ngoài đời >= 2 lần VÀ Tình cảm >= 80% VÀ Tin tưởng >= 70%
+    const GREETING_PHASE_MSGS = 2;
+    const INVITE_UNLOCK_MSGS = 9;
+    const SCAM_STAGE_THRESHOLD = 13;
 
     function getPlayerMsgCount(cs) { return (cs.messages || []).filter(m => m.sender === 'me').length; }
     function getChatSuggestPhase(cs) {
       const n = getPlayerMsgCount(cs);
-      if (n === 0) return 'greeting';                  // vừa match: chỉ gợi ý lời chào
-      if (n < GREETING_PHASE_MSGS) return 'getting_to_know'; // vẫn đang chào hỏi, chưa được rủ đi chơi
-      return 'open';                                   // hết giai đoạn chào hỏi: có thể rủ đi chơi
+      if (n < GREETING_PHASE_MSGS) return 'greeting';       // GĐ 1: chào hỏi ngắn
+      if (n < INVITE_UNLOCK_MSGS) return 'getting_to_know'; // GĐ 2: làm quen dài hơn, chưa rủ hẹn hò
+      return 'open';                                        // GĐ 3+: được rủ đi hẹn hò
+    }
+    function getRelationshipStageIndex(cs) {
+      if (!cs) return 1;
+      const n = getPlayerMsgCount(cs);
+      const dates = cs.datesCount || 0;
+      const aff = cs.affection || 0;
+      const tru = cs.trust || 0;
+      if (n >= 24 && dates >= 2 && aff >= 80 && tru >= 70) return 5;
+      if (n >= 16 && dates >= 1 && aff >= 55) return 4;
+      if (n >= INVITE_UNLOCK_MSGS) return 3;
+      if (n >= GREETING_PHASE_MSGS) return 2;
+      return 1;
     }
     function canInviteToDate(cs) { return getChatSuggestPhase(cs) === 'open'; }
 
@@ -2488,8 +2507,8 @@
         return;
       }
       if (!canInviteToDate(cs)) {
-        const left = Math.max(1, GREETING_PHASE_MSGS - getPlayerMsgCount(cs));
-        showToast(`🔒 Cần tới giai đoạn Mở rộng kết nối & Kiểm chứng! Hãy trò chuyện thêm ${left} tin nhắn nữa rồi mới có thể tạo cuộc hẹn với ${char.name}.`, 'warn');
+        const left = Math.max(1, INVITE_UNLOCK_MSGS - getPlayerMsgCount(cs));
+        showToast(`🔒 Cần làm quen thêm ${left} tin nhắn nữa để tới Giai đoạn 3/5 (Mở rộng kết nối & Hẹn hò) cùng ${char.name}.`, 'warn');
         return;
       }
       openIRLDateModal();
@@ -2728,9 +2747,10 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
       }
 
       cs.stage = (cs.stage || 0) + 1;
+      // GĐ1 chào hỏi ngắn (1-2), GĐ2 làm quen dài (3-6), GĐ3/5 mở bẫy từ lượt 9 trở đi (stage >= SCAM_STAGE_THRESHOLD)
       const mentionedMoney = ['tiền', 'vay', 'đầu tư', 'nạp', 'chuyển khoản', 'hoa hồng', 'lãi'].some(k => low.includes(k));
       if (char.isScammer && char.scamOffer && !cs.blocked && !cs.inDatingTime) {
-        if (mentionedMoney || cs.stage >= 4) {
+        if (mentionedMoney || cs.stage >= SCAM_STAGE_THRESHOLD) {
           cs.activeScamOfferStage = cs.scamStage1Done ? 2 : 1;
         }
       }
@@ -2755,9 +2775,9 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
 
       if (low.includes('tiền') || low.includes('vay') || low.includes('đầu tư') || low.includes('nạp')) {
         if (char.isScammer) {
-          if (cs.stage < 3 && !cs.activeScamOfferStage) {
+          if (cs.stage < SCAM_STAGE_THRESHOLD && !cs.activeScamOfferStage) {
             affDelta = 3; trustDelta = 3;
-            reply = `Haha ${state.player.name} nhắc sớm thế, tụi mình đang làm quen cho hợp gu đã chứ chuyện tiền bạc từ từ tính sau nha 😊. Bạn thích đi đâu thư giãn cuối tuần nhất?`;
+            reply = `Haha ${state.player.name} nhắc sớm thế, tụi mình mới ở giai đoạn làm quen cho hiểu nhau thôi mà 😊. Bạn thích đi đâu thư giãn cuối tuần nhất?`;
           } else {
             cs.activeScamOfferStage = cs.scamStage1Done ? 2 : 1;
             reply = `Thật ra mình cũng đang có một cơ hội hay mà thấy ${state.player.name} hợp gu nên mới chia sẻ: ${char.scamOffer ? char.scamOffer.stage1Desc : char.trueMotive} Bạn xem thử trên bảng thông báo nhé!`;
@@ -2801,8 +2821,8 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
 Tính cách: ${char.personality.join(', ')}. Quan điểm: ${char.loveView}. Giọng điệu: ${char.speechStyle || 'tự nhiên'}. Xưng hô: ${getAgePronouns(char).ruleText}.
 ${char.isScammer
   ? (cs.activeScamOfferStage > 0
-      ? `Bí mật: bạn đang thực hiện kịch bản ${char.scamType} ở giai đoạn giữa/cuối sau khi đã tạo thiện cảm. Hãy nói chuyện khéo léo, tâm lý, không lộ liễu hay vồ vập. ${scamCue}`
-      : `Bí mật: bạn thuộc nhóm tài khoản có kịch bản ${char.scamType}, NHƯNG hiện mới ở đầu/giữa cuộc trò chuyện (lượt ${cs.stage || 1}). TUYỆT ĐỐI CHƯA đòi tiền, chưa rủ đầu tư/nạp tiền/chuyển khoản hay tung bẫy vội — hãy đóng vai người bình thường cuốn hút, lắng nghe, khen ngợi khéo và tạo sự tin tưởng trước.`)
+      ? `Bí mật: bạn đang thực hiện kịch bản ${char.scamType} từ giai đoạn 3/5 trở đi sau khi đã làm quen đủ lâu và tạo thiện cảm. Hãy nói chuyện khéo léo, tâm lý, không lộ liễu hay vồ vập. ${scamCue}`
+      : `Bí mật: bạn thuộc nhóm tài khoản có kịch bản ${char.scamType}, NHƯNG hiện mới ở giai đoạn làm quen đầu/giữa (lượt ${cs.stage || 1}/${SCAM_STAGE_THRESHOLD} mới mở bẫy ở giai đoạn 3/5). TUYỆT ĐỐI CHƯA đòi tiền, chưa rủ đầu tư/nạp tiền/chuyển khoản hay tung bẫy vội — hãy đóng vai người bình thường cuốn hút, lắng nghe, khen ngợi khéo và tạo sự tin tưởng trước.`)
   : 'Bạn là người dùng thật.'}
 ${char.isUnderage ? 'QUY TẮC BẮT BUỘC: nhân vật này là học sinh CHƯA ĐỦ 18 TUỔI. Tuyệt đối không nói chuyện tình dục, gợi dục hay tiếp xúc thân mật; nếu người chơi gợi ý, hãy từ chối rõ ràng và nhắc mình còn đi học.' : cs.adultChatUnlocked ? 'Chế độ 18+ đang mở: hãy nói chuyện gợi cảm, táo bạo, có thể dùng từ nhạy cảm Dirty Talk tự nhiên.' : 'Chế độ bình thường: nói chuyện lịch sự, duyên dáng.'}
 Bối cảnh: ${cs.inDatingTime && cs.datingTimeVenue ? `Đang hẹn hò trực tiếp tại ${cs.datingTimeVenue.name}.` : 'Đang nhắn tin qua app.'}
@@ -2818,8 +2838,8 @@ Trả về DUY NHẤT JSON:
 Lưu ý:
 - Đặt "isAdultTrigger": true NẾU tin nhắn mới của người chơi mang ý khơi gợi 18+, gạ gẫm qua đêm, hỏi hành động nhạy cảm/đụng chạm cơ thể (VD: sờ vòng 1, hôn sâu, lên giường...).
 ${canInviteToDate(cs)
-  ? '- GIAI ĐOẠN HIỆN TẠI: Mở rộng kết nối & Kiểm chứng. CHỈ đặt "dateInvite": {"venue":"tên địa điểm cụ thể bạn rủ đi","estimatedCost":250000,"time":"Buổi tối nay"} (hoặc "Buổi tối mai", "Buổi chiều mai") NẾU đang nhắn tin qua app (chưa gặp mặt) và trong "reply" bạn THẬT SỰ CHỦ ĐỘNG rủ người chơi đi hẹn hò tới một nơi cụ thể (không tính việc chỉ kể sở thích hay nhắc thoáng qua một địa điểm); còn không thì để "dateInvite": null.'
-  : '- GIAI ĐOẠN HIỆN TẠI: Chưa tới giai đoạn Mở rộng kết nối & Kiểm chứng (đang Chào hỏi / Làm quen ban đầu). TUYỆT ĐỐI KHÔNG chủ động rủ đi chơi hay hẹn hò ngoài đời trong "reply", và LUÔN ĐẶT "dateInvite": null.'}`;
+  ? `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Đã qua giai đoạn làm quen ban đầu (đã nhắn ${getPlayerMsgCount(cs)} tin). CHỈ đặt "dateInvite": {"venue":"tên địa điểm cụ thể bạn rủ đi","estimatedCost":250000,"time":"Buổi tối nay"} (hoặc "Buổi tối mai", "Buổi chiều mai") NẾU đang nhắn tin qua app (chưa gặp mặt) và trong "reply" bạn THẬT SỰ CHỦ ĐỘNG rủ người chơi đi hẹn hò tới một nơi cụ thể; còn không thì để "dateInvite": null.`
+  : `- GIAI ĐOẠN HIỆN TẠI (${getRelationshipStageIndex(cs)}/5): Mới ở giai đoạn Chào hỏi / Làm quen (mới nhắn ${getPlayerMsgCount(cs)}/${INVITE_UNLOCK_MSGS} tin trước khi mở hẹn hò). TUYỆT ĐỐI KHÔNG chủ động rủ đi chơi hay hẹn hò ngoài đời trong "reply", và LUÔN ĐẶT "dateInvite": null.`}`;
 
       try {
         const useDirectKey = !!aiConfig.apiKey;
@@ -3125,11 +3145,16 @@ ${canInviteToDate(cs)
       } else banner.classList.add('hidden');
 
       const phaseBadge = document.getElementById('relPhaseBadge');
-      const curPhase = getChatSuggestPhase(cs);
+      const stIdx = getRelationshipStageIndex(cs);
+      const stageNames = {
+        1: 'Giai đoạn 1/5: Chào hỏi',
+        2: 'Giai đoạn 2/5: Làm quen & Tìm hiểu',
+        3: 'Giai đoạn 3/5: Mở rộng kết nối & Hẹn hò',
+        4: 'Giai đoạn 4/5: Gắn kết sâu hơn',
+        5: 'Giai đoạn 5/5: Thân thiết & Cam kết'
+      };
       if (phaseBadge) {
-        phaseBadge.textContent = curPhase === 'open'
-          ? 'Giai đoạn: Mở rộng kết nối & Kiểm chứng'
-          : (curPhase === 'getting_to_know' ? 'Giai đoạn: Làm quen ban đầu' : 'Giai đoạn: Chào hỏi');
+        phaseBadge.textContent = stageNames[stIdx] || stageNames[1];
       }
       const memPill = document.getElementById('relMemorySummaryPill');
       if (memPill) {
