@@ -262,6 +262,22 @@
                 <option value="Tất cả">Tất cả (150 hồ sơ)</option>
               </select>
             </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Khu vực thành phố của bạn (Hồ sơ tự động ghi theo thành phố bạn chọn, không gắn quận/huyện)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select id="selPlayerLocation" onchange="onPlayerLocationDropdownChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                  <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh</option>
+                  <option value="Hà Nội">Hà Nội</option>
+                  <option value="Đà Nẵng">Đà Nẵng</option>
+                  <option value="Cần Thơ">Cần Thơ</option>
+                  <option value="Đà Lạt, Lâm Đồng">Đà Lạt, Lâm Đồng</option>
+                  <option value="Hải Phòng">Hải Phòng</option>
+                  <option value="Huế">Huế</option>
+                  <option value="Nha Trang, Khánh Hòa">Nha Trang, Khánh Hòa</option>
+                </select>
+                <input id="inpCustomPlayerLocation" type="text" oninput="onPlayerCustomLocationInput(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" placeholder="Hoặc tự nhập thành phố khác (VD: Nha Trang)..." />
+              </div>
+            </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Nghề nghiệp</label>
               <select id="selPlayerJob" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
@@ -1204,6 +1220,75 @@
 
     const RAW_CHARACTERS = build150BalancedCharacters();
 
+    function stripDistrictOrWardPrefix(rawCity) {
+      let s = (rawCity || "").trim();
+      if (!s) return "TP. Hồ Chí Minh";
+      // Nếu người dùng nhập dạng "Phước Tân, Nha Trang" hoặc "Quận 1, TP.HCM", ưu tiên giữ phần thành phố phía sau dấu phẩy
+      if (s.includes(",")) {
+        const parts = s.split(",").map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          s = parts[parts.length - 1];
+        }
+      }
+      // Loại bỏ tiền tố quận/huyện/phường/xã nếu người dùng vô tình gõ kèm
+      s = s.replace(/^(quận|huyện|thị xã|phường|xã)\s+[^,]+,\s*/i, "").trim();
+      return s || "TP. Hồ Chí Minh";
+    }
+
+    function applyPlayerLocationToCharacters(cityName) {
+      const chosenCity = stripDistrictOrWardPrefix(cityName || (state.player && state.player.location) || "TP. Hồ Chí Minh");
+
+      RAW_CHARACTERS.forEach((c, idx) => {
+        if (!c._baseLocation) c._baseLocation = c.location;
+        if (!c._baseBio) c._baseBio = c.bio;
+        if (typeof c._baseDistance !== "number") c._baseDistance = c.distance || 3;
+
+        if (c.id === "char_sp_deadpool" || c.id === "char_sp_shehulk") {
+          c.location = c._baseLocation;
+          c.distance = c._baseDistance;
+          c.bio = c._baseBio;
+          return;
+        }
+
+        const prevLoc = c.location;
+        c.location = chosenCity;
+        c.distance = 1 + ((idx * 3) % 9);
+
+        if (c._baseBio && /tại [^.,!]+/i.test(c._baseBio)) {
+          c.bio = c._baseBio.replace(/tại [^.,!]+/i, `tại ${chosenCity}`);
+        } else if (prevLoc && c.bio && c.bio.includes(prevLoc)) {
+          c.bio = c.bio.replaceAll(prevLoc, chosenCity);
+        } else if (c._baseLocation && c.bio && c.bio.includes(c._baseLocation)) {
+          c.bio = c.bio.replaceAll(c._baseLocation, chosenCity);
+        }
+      });
+    }
+
+    function onPlayerLocationDropdownChange(val) {
+      const inp = document.getElementById("inpCustomPlayerLocation");
+      if (inp) inp.value = "";
+      onPlayerLocationChange(val);
+    }
+
+    function onPlayerCustomLocationInput(val) {
+      const trimmed = (val || "").trim();
+      const chosen = trimmed ? trimmed : (document.getElementById("selPlayerLocation")?.value || "TP. Hồ Chí Minh");
+      onPlayerLocationChange(chosen);
+    }
+
+    function onPlayerLocationChange(newCity) {
+      if (!state.player) return;
+      state.player.location = stripDistrictOrWardPrefix(newCity);
+      applyPlayerLocationToCharacters(state.player.location);
+      saveState();
+      if (document.getElementById("view-swipe") && !document.getElementById("view-swipe").classList.contains("hidden")) {
+        renderActiveSwipeCard();
+      }
+      if (document.getElementById("view-profile") && !document.getElementById("view-profile").classList.contains("hidden")) {
+        renderProfileView();
+      }
+    }
+
     const ALL_HOBBIES = [
       "Du lịch & Khám phá", "Cà phê & Trà chiều", "Âm nhạc & Concert", "Xem phim & Netflix",
       "Gym & Thể thao", "Ẩm thực & Nấu ăn", "Nuôi thú cưng (Chó/Mèo)", "Nhiếp ảnh",
@@ -2059,6 +2144,17 @@
       setElVal('inpPlayerAge', p.age || 30);
       setElVal('selPlayerGender', g);
       setElVal('selTargetGender', p.targetGender || (g === 'Nam' ? 'Nữ' : (g === 'Nữ' ? 'Nam' : 'Tất cả')));
+      const locVal = stripDistrictOrWardPrefix(p.location || 'TP. Hồ Chí Minh');
+      const selLoc = document.getElementById('selPlayerLocation');
+      const inpLoc = document.getElementById('inpCustomPlayerLocation');
+      if (selLoc && inpLoc) {
+        if ([...selLoc.options].some(o => o.value === locVal)) {
+          selLoc.value = locVal;
+          inpLoc.value = '';
+        } else {
+          inpLoc.value = locVal;
+        }
+      }
       setElVal('inpPlayerBio', p.bio || '');
 
       const selJob = document.getElementById('selPlayerJob');
@@ -2085,6 +2181,7 @@
       state.player.age = 30;
       state.player.gender = 'Nam';
       state.player.targetGender = 'Nữ';
+      state.player.location = 'TP. Hồ Chí Minh';
       state.player.job = 'Trưởng phòng Digital Marketing';
       state.player.bio = 'Thích du lịch khám phá, cà phê cuối tuần và trò chuyện chân thành!';
       state.player.customAvatar = null;
@@ -2129,6 +2226,10 @@
       state.player.age = Math.max(18, Math.min(60, parseInt(document.getElementById('inpPlayerAge').value, 10) || 30));
       state.player.gender = document.getElementById('selPlayerGender').value;
       state.player.targetGender = document.getElementById('selTargetGender').value;
+      const customLoc = (document.getElementById('inpCustomPlayerLocation')?.value || '').trim();
+      const dropLoc = document.getElementById('selPlayerLocation')?.value || state.player.location || 'TP. Hồ Chí Minh';
+      state.player.location = stripDistrictOrWardPrefix(customLoc || dropLoc);
+      applyPlayerLocationToCharacters(state.player.location);
       const customJob = (document.getElementById('inpCustomPlayerJob')?.value || '').trim();
       state.player.job = customJob || document.getElementById('selPlayerJob').value;
       const incRaw = document.getElementById('selPlayerIncome').value;
@@ -2150,7 +2251,7 @@
     function quickStartGame() { fillPresetPlayerProfile(); completePlayerSetup(); }
     function continueSavedGame() {
       const s = loadSavedState();
-      if (s && s.started) { state = s; initCharRuntimeStates(); navToScreen('swipe'); } else quickStartGame();
+      if (s && s.started) { state = s; applyPlayerLocationToCharacters(state.player?.location); initCharRuntimeStates(); navToScreen('swipe'); } else quickStartGame();
     }
 
     // =====================================================================
@@ -4700,6 +4801,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       if (sp && c14) sp.innerHTML = generateCharacterSVG(c14, 0);
       const saved = loadSavedState();
       if (saved && saved.started) document.getElementById('btnContinueSaved')?.classList.remove('hidden');
+      applyPlayerLocationToCharacters(state.player?.location);
       populateHairStyleDropdownForGender(state.player.gender || 'Nam');
       initCharRuntimeStates();
     };
