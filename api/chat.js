@@ -14,7 +14,7 @@ const DEFAULT_OPENROUTER_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
 
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-ai-provider');
 }
 
@@ -246,6 +246,37 @@ async function callOpenRouter(body, apiKey, req) {
   return { ok: true, status: 200, data: wrapOpenAIAsGeminiResponse(data, 'openrouter') };
 }
 
+
+// ===== CHẾ ĐỘ KIỂM TRA: mở /api/chat?test=1 để gọi RIÊNG từng nhà cung cấp (không dự phòng chéo) =====
+async function runProviderTests(req) {
+  const testBody = {
+    contents: [{ role: 'user', parts: [{ text: 'Chỉ trả lời đúng một từ: OK' }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 20 }
+  };
+  const defs = [
+    { name: 'gemini', key: (process.env.GEMINI_API_KEY || '').trim(), model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, fn: callGemini },
+    { name: 'groq', key: (process.env.GROQ_API_KEY || '').trim(), model: process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL, fn: callGroq },
+    { name: 'openrouter', key: (process.env.OPENROUTER_API_KEY || '').trim(), model: process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL, fn: (b, k) => callOpenRouter(b, k, req) }
+  ];
+  const results = {};
+  await Promise.all(defs.map(async d => {
+    if (!d.key) {
+      results[d.name] = { configured: false, ok: false, model: d.model, error: 'Chưa có API key trong biến môi trường (hoặc chưa redeploy sau khi thêm).' };
+      return;
+    }
+    const t0 = Date.now();
+    try {
+      const r = await d.fn(testBody, d.key);
+      const reply = r.ok ? (r.data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().slice(0, 60) : undefined;
+      results[d.name] = { configured: true, ok: !!r.ok, status: r.status, model: d.model, ms: Date.now() - t0, reply, error: r.ok ? undefined : r.error };
+    } catch (err) {
+      results[d.name] = { configured: true, ok: false, model: d.model, ms: Date.now() - t0, error: err?.message || 'Network error' };
+    }
+  }));
+  const okCount = Object.values(results).filter(r => r.ok).length;
+  return { summary: `${okCount}/3 nhà cung cấp hoạt động`, results };
+}
+
 export default async function handler(req, res) {
   setCorsHeaders(res);
 
@@ -253,8 +284,17 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
+  if (req.method === 'GET') {
+    let wantsTest = false;
+    try { wantsTest = new URL(req.url, 'http://localhost').searchParams.get('test') === '1'; } catch {}
+    if (wantsTest) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json(await runProviderTests(req));
+    }
+  }
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed. Use POST.' });
+    return res.status(405).json({ error: 'Method Not Allowed. Use POST (hoặc GET /api/chat?test=1 để kiểm tra).' });
   }
 
   const body = parseBody(req);
