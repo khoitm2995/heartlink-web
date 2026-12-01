@@ -5139,5 +5139,93 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       initCharRuntimeStates();
     };
   </script>
+
+  <script>
+  // ===== KÉO THẢ QUẸT TRÁI / PHẢI / LÊN (SIÊU THÍCH) =====
+  (function initSwipeGestures() {
+    const card = document.getElementById('activeSwipeCard');
+    if (!card || card._swipeReady) return;
+    card._swipeReady = true;
+    const stL = document.getElementById('stampLike'), stN = document.getElementById('stampNope'), stS = document.getElementById('stampSuper');
+    let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false, locked = false, pid = null;
+    const THRESH_X = 90, THRESH_Y = 110;
+
+    function stamps(show) {
+      stL.classList.toggle('hidden', show !== 'like');
+      stN.classList.toggle('hidden', show !== 'nope');
+      stS.classList.toggle('hidden', show !== 'super');
+    }
+    function swipeActive() {
+      const v = document.getElementById('view-swipe');
+      if (!v || v.classList.contains('hidden')) return false;
+      return ![...document.querySelectorAll('[id^="modal-"]')].some(m => !m.classList.contains('hidden'));
+    }
+    function resetCard(animated) {
+      card.classList.toggle('dragging', !animated);
+      card.style.transform = ''; card.style.opacity = '';
+      stamps(null);
+      if (!animated) { void card.offsetWidth; card.classList.remove('dragging'); }
+    }
+    function fly(dir) {
+      locked = true;
+      const w = window.innerWidth;
+      if (dir === 'left') card.style.transform = `translate(${-w}px, ${dy * 0.4}px) rotate(-22deg)`;
+      else if (dir === 'right') card.style.transform = `translate(${w}px, ${dy * 0.4}px) rotate(22deg)`;
+      else card.style.transform = `translate(${dx * 0.3}px, ${-window.innerHeight}px) scale(0.9)`;
+      card.style.opacity = '0';
+      setTimeout(() => {
+        card.classList.add('dragging');
+        card.style.transform = ''; card.style.opacity = '';
+        stamps(null);
+        handleSwipeAction(dir);
+        void card.offsetWidth;
+        card.classList.remove('dragging');
+        locked = false;
+      }, 260);
+    }
+
+    card.addEventListener('pointerdown', e => {
+      if (locked || !swipeActive() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      dragging = true; moved = false; dx = dy = 0;
+      startX = e.clientX; startY = e.clientY; pid = e.pointerId;
+      card.classList.add('dragging');
+    });
+    card.addEventListener('pointermove', e => {
+      if (!dragging || e.pointerId !== pid) return;
+      dx = e.clientX - startX; dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 8) { moved = true; try { card.setPointerCapture(pid); } catch (_) {} }
+      if (!moved) return;
+      card.style.transform = `translate(${dx}px, ${Math.min(0, dy) * 0.5 + Math.max(0, dy) * 0.2}px) rotate(${dx / 18}deg)`;
+      if (dy < -THRESH_Y * 0.6 && Math.abs(dx) < 60) stamps('super');
+      else if (dx > 35) stamps('like');
+      else if (dx < -35) stamps('nope');
+      else stamps(null);
+    });
+    function endDrag(e) {
+      if (!dragging || (e && e.pointerId !== pid)) return;
+      dragging = false;
+      try { card.releasePointerCapture(pid); } catch (_) {}
+      if (!moved) { card.classList.remove('dragging'); return; }
+      if (dy < -THRESH_Y && Math.abs(dx) < 80) fly('super');
+      else if (dx > THRESH_X) fly('right');
+      else if (dx < -THRESH_X) fly('left');
+      else resetCard(true);
+    }
+    card.addEventListener('pointerup', endDrag);
+    card.addEventListener('pointercancel', endDrag);
+    // Chặn click vô tình (nút đổi ảnh) sau khi vừa kéo
+    card.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    card.addEventListener('dragstart', e => e.preventDefault());
+
+    // Phím tắt: ← bỏ qua, → thích, ↑ siêu thích
+    document.addEventListener('keydown', e => {
+      if (locked || !swipeActive()) return;
+      const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); fly('left'); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); fly('right'); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); fly('super'); }
+    });
+  })();
+  </script>
 </body>
 </html>
