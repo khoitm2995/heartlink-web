@@ -1582,11 +1582,11 @@
       if (hStyle.includes('bun')) {
         // Tóc búi cao thanh lịch: búi tròn cao trên đỉnh, kẹp/dây cột vàng, 2 lọn tóc mai mỏng gọn gàng, KHÔNG xõa sau lưng
         hairBack = `
-          <circle cx="200" cy="86" r="34" fill="${hairColor}"/>
-          <path d="M174 96 Q200 108 226 96" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
-          <path d="M180 74 Q200 62 220 74" fill="none" stroke="${hairHi}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>`;
+          <circle cx="200" cy="92" r="32" fill="${hairColor}"/>
+          <path d="M176 104 Q200 116 224 104" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+          <path d="M180 80 Q200 68 220 80" fill="none" stroke="${hairHi}" stroke-width="3" stroke-linecap="round" opacity="0.6"/>`;
         hairTop = `
-          <path d="M135 184 C132 114, 268 114, 265 184 C248 144, 218 134, 200 144 C182 134, 152 144, 135 184 Z" fill="${hairColor}"/>
+          <path d="M135 184 C128 84, 272 84, 265 184 C248 144, 218 134, 200 144 C182 134, 152 144, 135 184 Z" fill="${hairColor}"/>
           <path d="M140 176 Q130 212 138 242" fill="none" stroke="${hairColor}" stroke-width="4.5" stroke-linecap="round"/>
           <path d="M260 176 Q270 212 262 242" fill="none" stroke="${hairColor}" stroke-width="4.5" stroke-linecap="round"/>`;
       } else if (hStyle.includes('ponytail')) {
@@ -1596,7 +1596,7 @@
           <path d="M254 148 C288 164, 302 228, 294 292" fill="none" stroke="${hairHi}" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
           <ellipse cx="244" cy="134" rx="12" ry="9" transform="rotate(-24 244 134)" fill="#ec4899" stroke="#fbcfe8" stroke-width="2"/>`;
         hairTop = `
-          <path d="M135 182 C132 112, 268 112, 265 182 C246 142, 216 134, 200 146 C182 134, 152 144, 135 182 Z" fill="${hairColor}"/>
+          <path d="M135 182 C128 84, 272 84, 265 182 C246 142, 216 134, 200 146 C182 134, 152 144, 135 182 Z" fill="${hairColor}"/>
           <path d="M158 136 Q200 122 242 136" fill="none" stroke="${hairHi}" stroke-width="2.5" opacity="0.45"/>`;
       } else if (hStyle.includes('bob')) {
         // Tóc Bob ngắn ngang cằm/vai: cúp chữ C ôm gọn hai bên má + mái bằng/mái thưa trẻ trung
@@ -1605,7 +1605,7 @@
           <path d="M132 212 C130 244, 138 264, 154 274" fill="none" stroke="${hairHi}" stroke-width="3" opacity="0.45" stroke-linecap="round"/>
           <path d="M268 212 C270 244, 262 264, 246 274" fill="none" stroke="${hairHi}" stroke-width="3" opacity="0.45" stroke-linecap="round"/>`;
         hairTop = `
-          <path d="M126 184 C126 112, 274 112, 274 184 C256 154, 232 156, 200 158 C168 156, 144 154, 126 184 Z" fill="${hairColor}"/>
+          <path d="M126 184 C120 80, 280 80, 274 184 C256 154, 232 156, 200 158 C168 156, 144 154, 126 184 Z" fill="${hairColor}"/>
           <path d="M164 156 L160 172 M182 157 L180 174 M200 158 L200 174 M218 157 L220 174 M236 156 L240 172" stroke="${skin}" stroke-width="2" opacity="0.65"/>`;
       } else if (hStyle.includes('long_straight')) {
         // Tóc dài thẳng suôn mượt: viền thẳng sắc nét rủ sâu xuống vai, rẽ ngôi giữa rõ ràng + ánh bóng thẳng
@@ -1614,7 +1614,7 @@
           <line x1="134" y1="196" x2="128" y2="386" stroke="${hairHi}" stroke-width="3.5" opacity="0.45"/>
           <line x1="266" y1="196" x2="272" y2="386" stroke="${hairHi}" stroke-width="3.5" opacity="0.45"/>`;
         hairTop = `
-          <path d="M126 186 C126 110, 274 110, 274 186 C256 140, 224 134, 200 156 C176 134, 144 140, 126 186 Z" fill="${hairColor}"/>
+          <path d="M126 186 C120 82, 280 82, 274 186 C256 140, 224 134, 200 156 C176 134, 144 140, 126 186 Z" fill="${hairColor}"/>
           <line x1="200" y1="118" x2="200" y2="156" stroke="${skin}" stroke-width="2.5" opacity="0.75"/>`;
       } else if (hStyle.includes('long_wavy') || (isFemale && !hStyle.includes('short') && !hStyle.includes('slick') && !hStyle.includes('side_part') && !hStyle.includes('curly') && !hStyle.includes('buzz') && !hStyle.includes('wolf'))) {
         // Tóc dài uốn sóng bồng bềnh: đường sóng S rõ rệt hai bên vai + lọn sóng highlight
@@ -1623,19 +1623,19 @@
           <path d="M126 218 Q112 246 126 276 Q112 308 128 346" fill="none" stroke="${hairHi}" stroke-width="4" opacity="0.5" stroke-linecap="round"/>
           <path d="M274 218 Q288 246 274 276 Q288 308 272 346" fill="none" stroke="${hairHi}" stroke-width="4" opacity="0.5" stroke-linecap="round"/>`;
         hairTop = `
-          <path d="M128 186 C124 110, 276 110, 272 186 C254 146, 224 138, 198 158 C172 138, 144 148, 128 186 Z" fill="${hairColor}"/>
+          <path d="M128 186 C120 82, 280 82, 272 186 C254 146, 224 138, 198 158 C172 138, 144 148, 128 186 Z" fill="${hairColor}"/>
           <path d="M148 144 Q174 130 198 148" fill="none" stroke="${hairHi}" stroke-width="3" opacity="0.45"/>`;
       } else if (hStyle.includes('wolf_cut')) {
         // Tóc Layer / Wolf Cut phi giới tính: tỉa tầng tua nhọn ôm gò má & gáy, mái bay phá cách
         hairBack = `
           <path d="M126 168 L112 222 L130 236 L114 278 L142 292 L134 324 L164 310 L236 310 L266 324 L258 292 L286 278 L270 236 L288 222 L274 168 C268 104, 132 104, 126 168 Z" fill="${hairColor}"/>`;
         hairTop = `
-          <path d="M128 186 C126 108, 274 108, 272 186 L254 152 L240 174 L224 148 L204 176 L186 146 L166 174 L148 152 Z" fill="${hairColor}"/>
+          <path d="M128 186 C122 82, 278 82, 272 186 L254 152 L240 174 L224 148 L204 176 L186 146 L166 174 L148 152 Z" fill="${hairColor}"/>
           <path d="M156 134 L172 152 M244 134 L228 152" stroke="${hairHi}" stroke-width="3" opacity="0.5" stroke-linecap="round"/>`;
       } else if (hStyle.includes('side_part')) {
         // Rẽ ngôi 7/3 Hàn Quốc: đường rẽ ngôi lệch rõ ở bên trái (7/3), phần mái 7 rủ cong chữ C qua trán
         hairTop = `
-          <path d="M134 182 C128 102, 268 98, 266 178 C252 140, 228 134, 198 154 C180 166, 158 164, 142 152 C140 162, 138 172, 134 182 Z" fill="${hairColor}"/>
+          <path d="M134 182 C124 78, 274 76, 266 178 C252 140, 228 134, 198 154 C180 166, 158 164, 142 152 C140 162, 138 172, 134 182 Z" fill="${hairColor}"/>
           <path d="M168 122 C182 138, 228 138, 248 166 C228 162, 198 168, 174 154 Z" fill="${hairColor}"/>
           <path d="M164 116 L172 148" stroke="${skin}" stroke-width="3.2" stroke-linecap="round"/>
           <path d="M184 128 Q216 124 242 148" fill="none" stroke="${hairHi}" stroke-width="3" opacity="0.55" stroke-linecap="round"/>
@@ -1653,7 +1653,7 @@
       } else if (hStyle.includes('buzz')) {
         // Tóc húi cua thể thao: cạo sát gọn ôm khít đầu, viền trán vuông nam tính, KHÔNG tóc mai dài
         hairTop = `
-          <path d="M139 178 C139 116, 261 116, 261 178 L256 178 C252 150, 232 144, 200 144 C168 144, 148 150, 144 178 Z" fill="${hairColor}" opacity="0.88"/>
+          <path d="M137 180 C132 92, 268 92, 263 180 L256 178 C252 150, 232 144, 200 144 C168 144, 148 150, 144 178 Z" fill="${hairColor}" opacity="0.97"/>
           <path d="M154 146 Q200 138 246 146" fill="none" stroke="${hairHi}" stroke-width="2" stroke-dasharray="3 4" opacity="0.5"/>`;
       } else if (hStyle.includes('slick')) {
         // Vuốt ngược lịch lãm (Slick Back): đỉnh tóc dựng vuốt ngược cao, có các đường chải bóng mượt ra sau, hai bên gọn
@@ -1668,7 +1668,7 @@
         hairTop = `
           <path d="M138 180 L142 142 L152 144 L146 184 Z" fill="${hairColor}" opacity="0.45"/>
           <path d="M262 180 L258 142 L248 144 L254 184 Z" fill="${hairColor}" opacity="0.45"/>
-          <path d="M142 152 C140 100, 174 96, 204 98 C236 100, 262 108, 258 152 C240 132, 214 134, 194 144 C174 134, 156 138, 142 152 Z" fill="${hairColor}"/>
+          <path d="M138 156 C128 90, 176 84, 204 88 C240 90, 274 100, 262 156 C240 132, 214 134, 194 144 C174 134, 156 138, 142 152 Z" fill="${hairColor}"/>
           <path d="M164 120 L182 110 L204 118 L228 110 L242 124" fill="none" stroke="${hairHi}" stroke-width="2.8" opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
 
