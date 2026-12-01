@@ -473,10 +473,10 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <button onclick="triggerChatVideoCall()" class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-semibold">📹<span class="hidden sm:inline ml-1">Video</span></button>
+                  <button id="btnChatVideoCall" onclick="triggerChatVideoCall()" class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-semibold transition-opacity">📹<span class="hidden sm:inline ml-1">Video</span></button>
                   <button onclick="triggerProfileInvestigation()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold">🔍<span class="hidden sm:inline ml-1">Soi</span></button>
                   <button onclick="openQuickGiftModal('chat')" class="px-2.5 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-semibold">🎁<span class="hidden sm:inline ml-1">Quà</span></button>
-                  <button onclick="tryOpenIRLDateModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">📅<span class="hidden sm:inline ml-1">Hẹn Hò</span></button>
+                  <button id="btnChatIRLDate" onclick="tryOpenIRLDateModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition-opacity">📅<span class="hidden sm:inline ml-1">Hẹn Hò</span></button>
                   <button onclick="openReportForActiveChar()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold">🚨</button>
                 </div>
               </div>
@@ -738,8 +738,19 @@
         <div class="p-3 rounded-2xl bg-slate-950 border border-pink-500/30 space-y-2">
           <label class="block text-[11px] font-bold text-pink-300">✨ Nhập địa điểm bất kỳ (AI tự động định giá buổi hẹn):</label>
           <div class="flex gap-2">
-            <input id="inpCustomDateVenue" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();submitCustomDateVenue();}" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" placeholder="VD: Đà Lạt, Du thuyền, Cà phê Quận 1, Khách sạn..." />
+            <input id="inpCustomDateVenue" type="text" oninput="cancelCustomDateVenue(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();submitCustomDateVenue();}" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" placeholder="VD: Đà Lạt, Du thuyền, Cà phê Quận 1, Khách sạn..." />
             <button id="btnSubmitCustomVenue" type="button" onclick="submitCustomDateVenue()" class="px-4 py-2 rounded-xl gradient-brand text-white font-bold text-xs shrink-0">🤖 Định Giá & Hẹn</button>
+          </div>
+          <div id="customVenueConfirmBox" class="hidden p-3 rounded-xl bg-slate-900 border border-emerald-500/40 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="customVenuePreviewName" class="font-bold text-white truncate"></span>
+              <span id="customVenuePreviewCost" class="font-extrabold text-emerald-400 shrink-0"></span>
+            </div>
+            <p id="customVenuePreviewNote" class="text-[11px] text-slate-300"></p>
+            <div class="flex gap-2 pt-1">
+              <button id="btnConfirmCustomVenue" type="button" onclick="confirmCustomDateVenue()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">✅ Xác nhận hẹn</button>
+              <button id="btnCancelCustomVenue" type="button" onclick="cancelCustomDateVenue(false)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">❌ Không</button>
+            </div>
           </div>
         </div>
         <div id="irlVenuesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto custom-scroll"></div>
@@ -2614,6 +2625,10 @@
     function tryOpenIRLDateModal() {
       const char = getCharById(state.activeChatCharId), cs = char ? state.charStates[char.id] : null;
       if (!char || !cs) return;
+      if (cs.inDatingTime) {
+        showToast('🕯️ Bạn đang trong buổi hẹn trực tiếp, không thể đặt hẹn thêm!', 'warn');
+        return;
+      }
       if (cs.blocked) {
         showToast(`💔 Mối quan hệ với ${char.name} đã kết thúc.`, 'warn');
         return;
@@ -3305,6 +3320,20 @@ ${nudgeRes.appendReply}`;
       document.getElementById('badge18PlusMode').classList.toggle('hidden', !cs.adultChatUnlocked);
       document.getElementById('activeChatWrapper').classList.toggle('adult-mode-active', !!cs.adultChatUnlocked);
       document.getElementById('chatDatingTimeBanner').classList.toggle('hidden', !cs.inDatingTime);
+      const btnVid = document.getElementById('btnChatVideoCall');
+      const btnDate = document.getElementById('btnChatIRLDate');
+      if (btnVid) {
+        btnVid.disabled = !!cs.inDatingTime;
+        btnVid.classList.toggle('opacity-40', !!cs.inDatingTime);
+        btnVid.classList.toggle('cursor-not-allowed', !!cs.inDatingTime);
+        btnVid.title = cs.inDatingTime ? 'Đang trong buổi hẹn trực tiếp, không thể gọi video' : '';
+      }
+      if (btnDate) {
+        btnDate.disabled = !!cs.inDatingTime;
+        btnDate.classList.toggle('opacity-40', !!cs.inDatingTime);
+        btnDate.classList.toggle('cursor-not-allowed', !!cs.inDatingTime);
+        btnDate.title = cs.inDatingTime ? 'Đang trong buổi hẹn trực tiếp' : '';
+      }
       document.getElementById('dating18PlusActions').classList.toggle('hidden', !(cs.inDatingTime && cs.adultChatUnlocked));
 
       const bPub = document.getElementById('btnPublicTease18');
@@ -3467,6 +3496,8 @@ ${nudgeRes.appendReply}`;
       }
       updateIRLPeriodOptions();
 
+      cancelCustomDateVenue(true);
+      const customInpReset = document.getElementById('inpCustomDateVenue'); if (customInpReset) customInpReset.value = '';
       document.getElementById('irlVenueSelectionStep').classList.remove('hidden');
       document.getElementById('irlEventOutcomeStep').classList.add('hidden');
       const grid = document.getElementById('irlVenuesGrid');
@@ -3483,21 +3514,62 @@ ${nudgeRes.appendReply}`;
 
     function closeIRLDateModal() {
       window._postDateOtherVenueMode = false;
+      cancelCustomDateVenue(true);
+      const inp = document.getElementById('inpCustomDateVenue');
+      if (inp) inp.value = '';
       const dtBox = document.getElementById('irlDateTimeBox');
       if (dtBox) dtBox.classList.remove('hidden');
       document.getElementById('modal-irl-date').classList.add('hidden');
     }
 
+    function cancelCustomDateVenue(keepInput = false) {
+      window._pendingCustomVenue = null;
+      const box = document.getElementById('customVenueConfirmBox');
+      if (box) box.classList.add('hidden');
+      if (!keepInput) {
+        const inp = document.getElementById('inpCustomDateVenue');
+        if (inp) inp.focus();
+      }
+    }
+
     function submitCustomDateVenue() {
       const inp = document.getElementById('inpCustomDateVenue');
       const vName = (inp?.value || '').trim();
-      if (!vName) return;
+      if (!vName) {
+        showToast('⚠️ Vui lòng nhập tên địa điểm hẹn hò!', 'warn');
+        return;
+      }
+      const char = getCharById(state.activeChatCharId);
+      if (!char) return;
       const low = vName.toLowerCase();
       const cost = estimateVenueCost(vName);
       const vid = /khách sạn|homestay|nhà nghỉ/.test(low) ? 'hotel' : (/nhà riêng|căn hộ riêng/.test(low) ? 'private_home' : 'custom');
       const vObj = { id: vid, name: vName, cost, icon: vid === 'hotel' ? '🏨' : (vid === 'private_home' ? '🏠' : '📍'), desc: 'Địa điểm tự nhập' };
-      inp.value = '';
-      const char = getCharById(state.activeChatCharId);
+
+      window._pendingCustomVenue = { venue: vObj, charId: char.id };
+      const box = document.getElementById('customVenueConfirmBox');
+      const nameEl = document.getElementById('customVenuePreviewName');
+      const costEl = document.getElementById('customVenuePreviewCost');
+      const noteEl = document.getElementById('customVenuePreviewNote');
+      if (nameEl) nameEl.textContent = `${vObj.icon} ${vObj.name}`;
+      if (costEl) costEl.textContent = `~${formatVND(cost)}`;
+      if (noteEl) {
+        const enough = state.money >= cost;
+        noteEl.innerHTML = enough
+          ? `Chi phí dự kiến cho buổi hẹn là <b class="text-emerald-400">${formatVND(cost)}</b>. Bạn có muốn xác nhận hẹn tại đây không?`
+          : `Chi phí dự kiến: <b class="text-amber-400">${formatVND(cost)}</b> (Số dư hiện tại: ${formatVND(state.money)}). Bạn vẫn muốn xác nhận hẹn chứ?`;
+      }
+      if (box) box.classList.remove('hidden');
+    }
+
+    function confirmCustomDateVenue() {
+      const pending = window._pendingCustomVenue;
+      if (!pending || !pending.venue) return;
+      const vObj = pending.venue;
+      const char = getCharById(pending.charId || state.activeChatCharId);
+      cancelCustomDateVenue(true);
+      const inp = document.getElementById('inpCustomDateVenue');
+      if (inp) inp.value = '';
       if (!char) return;
       if (window._postDateOtherVenueMode) {
         executePostDateOtherVenue(char, state.charStates[char.id], vObj);
@@ -4205,6 +4277,8 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       document.getElementById('irlModalTitle').textContent = `📍 Rủ ${char.name} Đi Địa Điểm Khác`;
       const dtBox = document.getElementById('irlDateTimeBox');
       if (dtBox) dtBox.classList.add('hidden');
+      cancelCustomDateVenue(true);
+      const customInpReset = document.getElementById('inpCustomDateVenue'); if (customInpReset) customInpReset.value = '';
       document.getElementById('irlVenueSelectionStep').classList.remove('hidden');
       document.getElementById('irlEventOutcomeStep').classList.add('hidden');
       const grid = document.getElementById('irlVenuesGrid');
@@ -4399,8 +4473,12 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
     // 7. VIDEO CALL, INVESTIGATION, FINANCE, REPORT, MOMENTS, ENDINGS
     // =====================================================================
     function triggerChatVideoCall() {
-      const char = getCharById(state.activeChatCharId), cs = state.charStates[char.id];
+      const char = getCharById(state.activeChatCharId), cs = char ? state.charStates[char.id] : null;
       if (!char || !cs) return;
+      if (cs.inDatingTime) {
+        showToast('🕯️ Hai bạn đang gặp mặt trực tiếp rồi, không cần gọi video!', 'warn');
+        return;
+      }
       cs.videoCalled = true;
       if (!char.isScammer) { cs.trust = Math.min(100, cs.trust + 15); cs.affection = Math.min(100, cs.affection + 10); }
       openUniversalModal(`📹 Video Call Với ${char.name}`, `<div class="text-center space-y-3"><div class="w-32 h-40 mx-auto rounded-2xl overflow-hidden border-2 ${char.isScammer ? 'border-amber-500' : 'border-emerald-500'}">${generateCharacterSVG(char, 0)}</div><p class="text-sm text-slate-200">${char.videoCallBehavior}</p></div>`);
