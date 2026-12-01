@@ -2865,6 +2865,19 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
           cs.hasEverUnlocked18 = true;
           cs.messages.push({ sender: 'system', text: '🔞 Chế độ 18+ đã được kích hoạt! Bạn có thể bấm [🚪 Thoát 18+] bất cứ lúc nào để quay lại bình thường.' });
         } else {
+          if (cs.inDatingTime) {
+            cs.dateAdultRejectCount = (cs.dateAdultRejectCount || 0) + 1;
+            const willWalkout = (cs.affection - 12 <= 25) || cs.dateAdultRejectCount >= 2;
+            return {
+              handled: true,
+              adultRejectedInDate: true,
+              willWalkout,
+              reply: applyDialectFlavor(char, willWalkout
+                ? `Mình đã nhắc rồi mà ${state.player.name} vẫn nói chuyện khiếm nhã như vậy ngay trong buổi hẹn. Mình xin phép về trước đây!`
+                : `Khoan đã ${state.player.name}! Đang đi hẹn hò mà bạn nói chuyện táo bạo vậy làm mình ngại và khó chịu đó 😅. Tụi mình chưa đủ thân đâu, giữ chừng mực giúp mình nha!`),
+              affDelta: -12, trustDelta: -14
+            };
+          }
           return {
             handled: true,
             reply: applyDialectFlavor(char, `Khoan đã ${state.player.name}! Tụi mình chưa đủ thân thiết và tin tưởng để nói chuyện táo bạo như vậy đâu 😅. Mình giữ ranh giới tìm hiểu lịch sự nhé!`),
@@ -2951,7 +2964,7 @@ ${char.isScammer
       ? `Bí mật: bạn đang thực hiện kịch bản ${char.scamType} từ giai đoạn 3/5 trở đi sau khi đã làm quen đủ lâu và tạo thiện cảm. Hãy nói chuyện khéo léo, tâm lý, không lộ liễu hay vồ vập. ${scamCue}`
       : `Bí mật: bạn thuộc nhóm tài khoản có kịch bản ${char.scamType}, NHƯNG hiện mới ở giai đoạn làm quen đầu/giữa (lượt ${cs.stage || 1}/${SCAM_STAGE_THRESHOLD} mới mở bẫy ở giai đoạn 3/5). TUYỆT ĐỐI CHƯA đòi tiền, chưa rủ đầu tư/nạp tiền/chuyển khoản hay tung bẫy vội — hãy đóng vai người bình thường cuốn hút, lắng nghe, khen ngợi khéo và tạo sự tin tưởng trước.`)
   : 'Bạn là người dùng thật.'}
-${char.isUnderage ? 'QUY TẮC BẮT BUỘC: nhân vật này là học sinh CHƯA ĐỦ 18 TUỔI. Tuyệt đối không nói chuyện tình dục, gợi dục hay tiếp xúc thân mật; nếu người chơi gợi ý, hãy từ chối rõ ràng và nhắc mình còn đi học.' : cs.adultChatUnlocked ? 'Chế độ 18+ đang mở: hãy nói chuyện gợi cảm, táo bạo, có thể dùng từ nhạy cảm Dirty Talk tự nhiên.' : 'Chế độ bình thường: nói chuyện lịch sự, duyên dáng.'}
+${char.isUnderage ? 'QUY TẮC BẮT BUỘC: nhân vật này là học sinh CHƯA ĐỦ 18 TUỔI. Tuyệt đối không nói chuyện tình dục, gợi dục hay tiếp xúc thân mật; nếu người chơi gợi ý, hãy từ chối rõ ràng và nhắc mình còn đi học.' : cs.adultChatUnlocked ? 'Chế độ 18+ ĐANG BẬT (người chơi và nhân vật đã đủ thân thiết & đồng thuận): TUYỆT ĐỐI KHÔNG trách mắng, từ chối hay tỏ ra bị xúc phạm bởi tin nhắn 18+/táo bạo; hãy hưởng ứng nhiệt tình, gợi cảm, táo bạo (Dirty Talk tự nhiên) và trả về affectionDelta >= 2, trustDelta >= 1.' : 'Chế độ bình thường: nói chuyện lịch sự, duyên dáng.'}
 Bối cảnh: ${cs.inDatingTime && cs.datingTimeVenue ? `Đang hẹn hò trực tiếp tại ${cs.datingTimeVenue.name}.` : 'Đang nhắn tin qua app.'}
 Lịch sử chat:\n${historySnippet}\nTin nhắn mới của ${state.player.name}: "${playerText}"
 Trả về DUY NHẤT JSON:
@@ -3075,14 +3088,28 @@ ${canInviteToDate(cs)
             cs.messages.push({ sender: 'system', text: '🔞 Chế độ 18+ đã được kích hoạt! Bạn có thể bấm [🚪 Thoát 18+] bất cứ lúc nào để quay lại bình thường.' });
           }
         } else {
-          finalReply = applyDialectFlavor(char, `Khoan đã ${state.player.name}! Tụi mình chưa đủ thân thiết và tin tưởng để nói chuyện táo bạo như vậy đâu 😅. Mình giữ ranh giới tìm hiểu lịch sự nhé!`);
           affD = -12; truD = -14;
+          if (cs.inDatingTime) {
+            cs.dateAdultRejectCount = (cs.dateAdultRejectCount || 0) + 1;
+            const willWalkout = (cs.affection - 12 <= 25) || cs.dateAdultRejectCount >= 2;
+            ruleRes.adultRejectedInDate = true;
+            ruleRes.willWalkout = willWalkout;
+            finalReply = applyDialectFlavor(char, willWalkout
+              ? `Mình đã nhắc rồi mà ${state.player.name} vẫn nói chuyện khiếm nhã như vậy ngay trong buổi hẹn. Mình xin phép về trước đây!`
+              : `Khoan đã ${state.player.name}! Đang đi hẹn hò mà bạn nói chuyện táo bạo vậy làm mình ngại và khó chịu đó 😅. Tụi mình chưa đủ thân đâu, giữ chừng mực giúp mình nha!`);
+          } else {
+            finalReply = applyDialectFlavor(char, `Khoan đã ${state.player.name}! Tụi mình chưa đủ thân thiết và tin tưởng để nói chuyện táo bạo như vậy đâu 😅. Mình giữ ranh giới tìm hiểu lịch sự nhé!`);
+          }
         }
       }
       if (llmResultRef && llmResultRef.dateInvite && llmResultRef.dateInvite.venue) {
         detectedInvite = llmResultRef.dateInvite;
       }
 
+      if (cs.adultChatUnlocked && !char.isUnderage) {
+        affD = Math.max(0, affD);
+        truD = Math.max(0, truD);
+      }
       cs.affection = Math.max(0, Math.min(100, cs.affection + affD));
       cs.trust = Math.max(0, Math.min(100, cs.trust + truD));
       const nudgeRes = maybeBuildLongChatDateAction(char, cs, finalReply, detectedInvite);
@@ -3091,6 +3118,16 @@ ${canInviteToDate(cs)
 
 ${nudgeRes.appendReply}`;
       }
+      if (ruleRes && ruleRes.adultRejectedInDate && cs.inDatingTime) {
+        if (ruleRes.willWalkout) {
+          triggerPartnerWalkoutFromDate(char, cs, finalReply, 'nói chuyện khiếm nhã khi chưa đồng ý 18+');
+          return;
+        }
+        cs.messages.push({ sender: 'them', text: finalReply, time: getSimTimeInfo().fullLabel });
+        cs.messages.push({ sender: 'system', text: `⚠️ ${char.name} không đồng ý bật chế độ 18+ (-12% Tình cảm, -14% Tin tưởng). Buổi hẹn vẫn tiếp tục — nếu tái phạm hoặc tình cảm xuống thấp, đối phương sẽ bỏ về!` });
+        saveState(); updateTopBarStats(); renderMessagesView();
+        return;
+      }
       cs.messages.push({ sender: 'them', text: finalReply, time: getSimTimeInfo().fullLabel });
       if (nudgeRes && nudgeRes.systemHint) {
         cs.messages.push({ sender: 'system', text: nudgeRes.systemHint });
@@ -3098,7 +3135,8 @@ ${nudgeRes.appendReply}`;
       maybeAutoShiftPeriodAfterChat(char, cs);
       saveState(); updateTopBarStats(); renderMessagesView();
 
-      if (!cs.inDatingTime && !cs.blocked && !char.isUnderage && canInviteToDate(cs) && char.gender !== 'Nữ') {
+      const datedToday = cs.lastDatedDay === getSimTimeInfo().day;
+      if (!cs.inDatingTime && !datedToday && !cs.blocked && !char.isUnderage && canInviteToDate(cs) && char.gender !== 'Nữ') {
         const inv = (nudgeRes && nudgeRes.directInvite) || detectedInvite || detectPartnerDateInviteOffline(finalReply, char, cs);
         if (inv && inv.venue) openInstantInvitePopup(char, inv, finalReply);
       }
@@ -3143,7 +3181,7 @@ ${nudgeRes.appendReply}`;
     }
 
     function maybeBuildLongChatDateAction(char, cs, replyText, existingInvite = null) {
-      if (!char || !cs || cs.blocked || cs.inDatingTime || char.isUnderage || cs.scheduledDate) return null;
+      if (!char || !cs || cs.blocked || cs.inDatingTime || char.isUnderage || cs.scheduledDate || cs.lastDatedDay === getSimTimeInfo().day) return null;
       const pMsgs = getPlayerMsgCount(cs);
       if (pMsgs < INVITE_UNLOCK_MSGS) return null;
       if (char.isScammer && cs.activeScamOfferStage > 0) return null;
@@ -3316,7 +3354,7 @@ ${nudgeRes.appendReply}`;
 
       document.getElementById('chatIntuitionBar').classList.toggle('hidden', !!state.realismMode);
       document.getElementById('chatRelationshipStageBar').classList.toggle('hidden', !!state.realismMode);
-      if (cs.adultChatUnlocked && (char.isUnderage || !state.player.adultConfirmed || (!canUnlockAdultMode(char, cs) && !canAcceptOvernightByMotive(char, cs, cs.datingTimeVenue)))) { cs.adultChatUnlocked = false; cs.inHotelDatingTime = false; }
+      if (cs.adultChatUnlocked && (char.isUnderage || !state.player.adultConfirmed || (!cs.hasEverUnlocked18 && !canUnlockAdultMode(char, cs) && !canAcceptOvernightByMotive(char, cs, cs.datingTimeVenue)))) { cs.adultChatUnlocked = false; cs.inHotelDatingTime = false; }
       document.getElementById('badge18PlusMode').classList.toggle('hidden', !cs.adultChatUnlocked);
       document.getElementById('activeChatWrapper').classList.toggle('adult-mode-active', !!cs.adultChatUnlocked);
       document.getElementById('chatDatingTimeBanner').classList.toggle('hidden', !cs.inDatingTime);
@@ -3487,12 +3525,13 @@ ${nudgeRes.appendReply}`;
       if (hintEl) hintEl.textContent = `Hiện tại: ${ti.fullLabel}`;
       const daySel = document.getElementById('selDateDayOffset');
       if (daySel) {
+        const datedToday = cs.lastDatedDay === ti.day;
         daySel.innerHTML = `
-          <option value="0">Hôm nay (Ngày ${ti.day})</option>
+          <option value="0" ${datedToday ? 'disabled' : ''}>Hôm nay (Ngày ${ti.day})${datedToday ? ' — Đã hẹn hôm nay' : ''}</option>
           <option value="1">Ngày mai (Ngày ${ti.day + 1})</option>
           <option value="2">Ngày kia (Ngày ${ti.day + 2})</option>
         `;
-        daySel.value = '0';
+        daySel.value = datedToday ? '1' : '0';
       }
       updateIRLPeriodOptions();
 
@@ -3520,6 +3559,12 @@ ${nudgeRes.appendReply}`;
       const dtBox = document.getElementById('irlDateTimeBox');
       if (dtBox) dtBox.classList.remove('hidden');
       document.getElementById('modal-irl-date').classList.add('hidden');
+      const char = getCharById(state.activeChatCharId), cs = char ? state.charStates[char.id] : null;
+      if (cs && cs.pendingBillDateEnd) {
+        cs.pendingBillDateEnd = false;
+        advancePostDatePeriodIfNotLate(char, cs, true);
+        saveState(); updateTopBarStats(); renderMessagesView();
+      }
     }
 
     function cancelCustomDateVenue(keepInput = false) {
@@ -3595,6 +3640,11 @@ ${nudgeRes.appendReply}`;
       const targetDay = slotInfo ? slotInfo.targetDay : curTi.day;
       const targetPeriodIdx = slotInfo ? slotInfo.targetPeriodIdx : curTi.periodIdx;
       const targetPeriodName = SIM_PERIODS[targetPeriodIdx].name;
+
+      if (targetDay === curTi.day && cs.lastDatedDay === curTi.day && !(extraOpts && extraOpts.isSecondRound)) {
+        showToast(`📅 Hôm nay bạn đã rủ ${char.name} đi chơi rồi! Chỉ có thể rủ Tăng 2 sau buổi hẹn hoặc hẹn sang ngày khác.`, 'warn');
+        return;
+      }
 
       // Nếu hẹn trong ngày hôm nay -> tự động chuyển thời gian sang đúng buổi đó và bắt đầu buổi hẹn ngay
       if (targetDay === curTi.day) {
@@ -3800,6 +3850,7 @@ ${nudgeRes.appendReply}`;
         sender: 'system',
         text: `🚪 ${char.name} đã đứng dậy bỏ về giữa buổi hẹn (${reasonLabel})! Bạn phải chịu 100% chi phí buổi hẹn (${formatVND(bill)}) và mối quan hệ với ${char.name} đã chấm dứt hoàn toàn.`
       });
+      advancePostDatePeriodIfNotLate(char, cs, false);
 
       saveState();
       updateTopBarStats();
@@ -3827,6 +3878,9 @@ ${nudgeRes.appendReply}`;
 
       currentActiveDateVenue = venue;
       cs.datesCount = (cs.datesCount || 0) + 1;
+      cs.lastDatedDay = getSimTimeInfo().day;
+      cs.pendingBillDateEnd = false;
+      cs.dateAdultRejectCount = 0;
       cs.datingTimeVenue = venue;
       if (!Array.isArray(cs.visitedVenueIds)) cs.visitedVenueIds = [];
       const vKey = venue.id || venue.name;
@@ -4054,6 +4108,8 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       const venue = cs.datingTimeVenue || currentActiveDateVenue || IRL_VENUES[0];
       const wasHotel = !!cs.inHotelDatingTime;
       cs.inDatingTime = false; cs.inHotelDatingTime = false;
+      cs.pendingBillDateEnd = true;
+      cs.messages.push({ sender: 'system', text: `🧾 Buổi hẹn tại ${venue.name} đã kết thúc — đang chờ xử lý thanh toán.` });
       saveState(); renderMessagesView();
 
       document.getElementById('irlVenueSelectionStep').classList.add('hidden');
@@ -4250,6 +4306,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
     }
 
     function advancePostDatePeriodIfNotLate(char, cs, sayGoodnightIfLate = true) {
+      if (cs) cs.pendingBillDateEnd = false;
       const curTi = getSimTimeInfo();
       if (curTi.periodIdx >= 4) {
         if (sayGoodnightIfLate && char && cs && !cs.blocked) {
