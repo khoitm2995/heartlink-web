@@ -9,8 +9,10 @@ const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
-const DEFAULT_OPENROUTER_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+// llama-3.3-70b-versatile đã bị Groq ngưng từ 16/08/2026 -> dùng openai/gpt-oss-120b (model Groq đề xuất thay thế)
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
+// Bản :free của Llama 3.3 không còn -> dùng openrouter/free (tự định tuyến tới model miễn phí đang khả dụng)
+const DEFAULT_OPENROUTER_MODEL = 'openrouter/free';
 
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -168,7 +170,15 @@ async function callGemini(body, apiKey) {
 
 async function callGroq(body, apiKey) {
   const model = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
-  let payload = convertGeminiToOpenAIPayload(body, model, true);
+  // gpt-oss là model suy luận: giảm mức suy luận & nới max_tokens để không bị cạn token trước khi ra câu trả lời
+  const tuneForGroq = pl => {
+    if (/gpt-oss/i.test(model)) {
+      pl.reasoning_effort = 'low';
+      pl.max_tokens = Math.max(pl.max_tokens || 0, 1500);
+    }
+    return pl;
+  };
+  let payload = tuneForGroq(convertGeminiToOpenAIPayload(body, model, true));
 
   if (!payload.messages.length) {
     return { ok: false, status: 400, error: 'Empty prompt for Groq' };
@@ -185,7 +195,7 @@ async function callGroq(body, apiKey) {
 
   // Nếu Groq báo lỗi 400 do response_format json_object trên một số prompt, thử lại không ép json_object
   if (resp.status === 400 && payload.response_format) {
-    payload = convertGeminiToOpenAIPayload(body, model, false);
+    payload = tuneForGroq(convertGeminiToOpenAIPayload(body, model, false));
     resp = await fetch(GROQ_ENDPOINT, {
       method: 'POST',
       headers: {
@@ -251,7 +261,7 @@ async function callOpenRouter(body, apiKey, req) {
 async function runProviderTests(req) {
   const testBody = {
     contents: [{ role: 'user', parts: [{ text: 'Chỉ trả lời đúng một từ: OK' }] }],
-    generationConfig: { temperature: 0, maxOutputTokens: 20 }
+    generationConfig: { temperature: 0, maxOutputTokens: 200 }
   };
   const defs = [
     { name: 'gemini', key: (process.env.GEMINI_API_KEY || '').trim(), model: process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, fn: callGemini },
@@ -269,6 +279,13 @@ async function runProviderTests(req) {
       const r = await d.fn(testBody, d.key);
       const reply = r.ok ? (r.data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().slice(0, 60) : undefined;
       results[d.name] = { configured: true, ok: !!r.ok, status: r.status, model: d.model, ms: Date.now() - t0, reply, error: r.ok ? undefined : r.error };
+      // Khi lỗi 404 (sai tên model) -> liệt kê model thật sự đang có để dễ chọn lại
+      if (!r.ok && r.status === 404 && d.name === 'groq') {
+        try {
+          const ml = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: `Bearer ${d.key}` } });
+          if (ml.ok) results[d.name].availableModels = ((await ml.json()).data || []).map(m => m.id).slice(0, 40);
+        } catch {}
+      }
     } catch (err) {
       results[d.name] = { configured: true, ok: false, model: d.model, ms: Date.now() - t0, error: err?.message || 'Network error' };
     }
