@@ -724,7 +724,7 @@
         <button onclick="closeIRLDateModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
       </div>
       <div id="irlVenueSelectionStep" class="space-y-3">
-        <div class="p-3 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-2">
+        <div id="irlDateTimeBox" class="p-3 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label class="text-[11px] font-bold text-emerald-300">🕒 Chọn ngày & buổi hẹn hò:</label>
             <span id="irlCurrentTimeHint" class="text-[10px] text-slate-400">Hiện tại: Ngày 1 • Sáng</span>
@@ -3483,7 +3483,7 @@ ${nudgeRes.appendReply}`;
 
     function closeIRLDateModal() {
       window._postDateOtherVenueMode = false;
-      const dtBox = document.getElementById('selDateDayOffset')?.closest('.border-emerald-500\/30');
+      const dtBox = document.getElementById('irlDateTimeBox');
       if (dtBox) dtBox.classList.remove('hidden');
       document.getElementById('modal-irl-date').classList.add('hidden');
     }
@@ -4203,7 +4203,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
     function openPostDateOtherVenueModal(char, cs) {
       window._postDateOtherVenueMode = true;
       document.getElementById('irlModalTitle').textContent = `📍 Rủ ${char.name} Đi Địa Điểm Khác`;
-      const dtBox = document.getElementById('selDateDayOffset')?.closest('.border-emerald-500\/30');
+      const dtBox = document.getElementById('irlDateTimeBox');
       if (dtBox) dtBox.classList.add('hidden');
       document.getElementById('irlVenueSelectionStep').classList.remove('hidden');
       document.getElementById('irlEventOutcomeStep').classList.add('hidden');
@@ -4221,7 +4221,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
 
     function executePostDateOtherVenue(char, cs, venue) {
       window._postDateOtherVenueMode = false;
-      const dtBox = document.getElementById('selDateDayOffset')?.closest('.border-emerald-500\/30');
+      const dtBox = document.getElementById('irlDateTimeBox');
       if (dtBox) dtBox.classList.remove('hidden');
       closeIRLDateModal();
 
