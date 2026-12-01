@@ -2620,7 +2620,7 @@
       }
       if (!canInviteToDate(cs)) {
         const left = Math.max(1, INVITE_UNLOCK_MSGS - getPlayerMsgCount(cs));
-        showToast(`🔒 Cần làm quen thêm ${left} tin nhắn nữa để tới Giai đoạn 3/5 (Mở rộng kết nối & Hẹn hò) cùng ${char.name}.`, 'warn');
+        showToast(`🔒 Cần tới Giai đoạn 3/5 (Mở rộng kết nối & Hẹn hò) cùng ${char.name}.`, 'warn');
         return;
       }
       openIRLDateModal();
@@ -3449,7 +3449,7 @@ ${nudgeRes.appendReply}`;
       if (!char || !cs || cs.blocked) return;
       if (!canInviteToDate(cs)) {
         const left = Math.max(1, GREETING_PHASE_MSGS - getPlayerMsgCount(cs));
-        showToast(`🔒 Cần tới giai đoạn Mở rộng kết nối & Kiểm chứng! Hãy trò chuyện thêm ${left} tin nhắn nữa.`, 'warn');
+        showToast(`🔒 Cần tới Giai đoạn 3/5 (Mở rộng kết nối & Hẹn hò).`, 'warn');
         return;
       }
       const ti = getSimTimeInfo();
@@ -4065,7 +4065,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       const isMaterialistic = char.archetype === 'casual_materialistic';
       const isSerious = ['genuine_love', 'genuine_strict', 'single_parent', 'creator_special'].includes(char.archetype);
 
-      // Quyết định xem đối phương chủ động rủ đi Khách sạn hay Tăng 2 dựa theo mục đích & tình cảm
+      // Quyết định xem đối phương chủ động rủ đi Khách sạn hay đi dạo phố dựa theo mục đích & tình cảm
       let wantHotel = false;
       let wantSecondRound = false;
 
@@ -4092,7 +4092,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       if (!wantHotel && !wantSecondRound) return false;
 
       const invKind = wantHotel ? 'hotel' : 'second_round';
-      const venueName = wantHotel ? 'Khách Sạn / Homestay Riêng Tư' : 'Tăng 2: Skybar & Dạo Phố Đêm';
+      const venueName = wantHotel ? 'Khách Sạn / Homestay Riêng Tư' : 'Đi dạo phố & Uống nước ngắm cảnh';
       const cost = wantHotel ? 1200000 : 350000;
       const inviteLine = wantHotel
         ? applyDialectFlavor(
@@ -4103,28 +4103,28 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
           )
         : applyDialectFlavor(
             char,
-            `Buổi hẹn nãy giờ vui ghê ${state.player.name} nè! Còn sớm mà, mình rủ ${state.player.name} đi tiếp Tăng 2 (dạo phố đêm / uống cocktail) cho vui nha?`
+            `Buổi hẹn nãy giờ vui ghê ${state.player.name} nè! Còn sớm mà, mình rủ ${state.player.name} đi dạo phố (uống nước ngắm cảnh) cho vui nha?`
           );
 
       cs.messages.push({ sender: 'them', text: inviteLine, time: getSimTimeInfo().fullLabel });
       cs.messages.push({
         sender: 'system',
-        text: `💌 ${char.name} chủ động rủ bạn đi ${wantHotel ? 'Khách Sạn / Homestay riêng tư' : 'Tăng 2'} (Mục đích: ${char.isScammer ? 'Tình huống lừa đảo/dẫn dắt' : (isSerious ? 'Nghiêm túc/chân thành' : 'Hẹn hò/giải trí')} • Tình cảm: ${aff}%).`
+        text: `💌 ${char.name} chủ động rủ bạn đi ${wantHotel ? 'Khách Sạn / Homestay riêng tư' : 'dạo phố'} (Mục đích: ${char.isScammer ? 'Tình huống lừa đảo/dẫn dắt' : (isSerious ? 'Nghiêm túc/chân thành' : 'Hẹn hò/giải trí')} • Tình cảm: ${aff}%).`
       });
       saveState();
 
       document.getElementById('irlModalTitle').textContent = wantHotel
         ? `🏨 ${char.name} Rủ Đi Khách Sạn / Homestay`
-        : `🍸 ${char.name} Rủ Đi Tiếp Tăng 2`;
+        : `🚶 ${char.name} Rủ Đi Dạo Phố`;
       document.getElementById('irlOutcomeBadge').className = wantHotel
         ? 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-fuchsia-500/20 text-fuchsia-300'
         : 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300';
       document.getElementById('irlOutcomeBadge').textContent = `CHỦ ĐỘNG RỦ • Tình cảm ${aff}% • Tin tưởng ${tru}%`;
-      document.getElementById('irlOutcomeHeading').textContent = `${char.name} chủ động rủ bạn đi ${wantHotel ? 'Khách Sạn / Homestay' : 'Tăng 2'}!`;
+      document.getElementById('irlOutcomeHeading').textContent = `${char.name} chủ động rủ bạn đi ${wantHotel ? 'Khách Sạn / Homestay' : 'dạo phố'}!`;
       document.getElementById('irlOutcomeStory').textContent = `“${inviteLine}” (Chi phí dự kiến: ~${formatVND(cost)}). Bạn quyết định sao?`;
       document.getElementById('irlOutcomeChoices').innerHTML = `
-        <button onclick="resolveFemalePartnerProactiveChoice('${invKind}', true, '${venueName.replace(/'/g, "\'")}', ${cost})" class="p-3 rounded-xl gradient-brand text-white font-bold text-xs text-left">✅ 1. Đồng ý đi ${wantHotel ? 'Khách Sạn / Homestay' : 'Tăng 2'} cùng ${char.name}</button>
-        <button onclick="resolveFemalePartnerProactiveChoice('${invKind}', false, '${venueName.replace(/'/g, "\'")}', ${cost})" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 text-left">🙅‍♀️ 2. Từ chối lời rủ ${wantHotel ? 'khách sạn' : 'Tăng 2'} & Chào tạm biệt về nhà</button>
+        <button onclick="resolveFemalePartnerProactiveChoice('${invKind}', true, '${venueName.replace(/'/g, "\'")}', ${cost})" class="p-3 rounded-xl gradient-brand text-white font-bold text-xs text-left">✅ 1. Đồng ý đi ${wantHotel ? 'Khách Sạn / Homestay' : 'dạo phố'} cùng ${char.name}</button>
+        <button onclick="resolveFemalePartnerProactiveChoice('${invKind}', false, '${venueName.replace(/'/g, "\'")}', ${cost})" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 text-left">🙅‍♀️ 2. Từ chối lời rủ ${wantHotel ? 'khách sạn' : 'dạo phố'} & Chào tạm biệt về nhà</button>
       `;
       return true;
     }
@@ -4135,7 +4135,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       if (!accepted) {
         closeIRLDateModal();
         cs.affection = Math.max(0, cs.affection - 4);
-        cs.messages.push({ sender: 'me', text: `Hôm nay mình hơi mệt nên xin phép từ chối ${invKind === 'hotel' ? 'đi khách sạn' : 'đi tăng 2'}, hẹn ${char.name} dịp khác nha!` });
+        cs.messages.push({ sender: 'me', text: `Hôm nay mình hơi mệt nên xin phép từ chối ${invKind === 'hotel' ? 'đi khách sạn' : 'đi dạo phố'}, hẹn ${char.name} dịp khác nha!` });
         cs.messages.push({ sender: 'them', text: applyDialectFlavor(char, `Không sao đâu ${state.player.name}, vậy để mình đưa bạn về nhà nghỉ ngơi cho khỏe nhé 😊`) });
         saveState(); updateTopBarStats(); renderMessagesView();
         return;
@@ -4166,13 +4166,14 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
 
       const secondVenue = {
         id: 'second_round_bar',
-        name: venueName || 'Tăng 2: Skybar & Dạo Phố Đêm',
+        name: venueName || 'Đi dạo phố & Uống nước ngắm cảnh',
         cost: cost || 350000,
         icon: '🍸',
-        desc: 'Không gian đêm lãng mạn cho Tăng 2'
+        desc: 'Buổi đi dạo phố thư giãn và trò chuyện cùng nhau'
       };
       state.didSecondRound = true;
       cs.affection = Math.min(100, cs.affection + 8);
+      advancePostDatePeriodIfNotLate(char, cs, false);
       startDatingTimeSession(char, cs, secondVenue, { isSecondRound: true, preApproved: true });
     }
 
@@ -4270,7 +4271,7 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       document.getElementById('irlOutcomeStory').textContent = `Hai bạn bước ra khỏi quán cùng nhau. Chọn hành động tiếp theo của bạn:`;
       document.getElementById('irlOutcomeChoices').innerHTML = `
         <button onclick="resolvePostDateNextChoice('escort_home')" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs text-left">🚗 1. Đưa về tận nhà an toàn & Hẹn buổi gặp tiếp theo (+18% Tình cảm)</button>
-        <button onclick="resolvePostDateNextChoice('second_round')" class="p-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs text-left">🍸 2. Rủ đi Tăng 2 (Đi dạo phố / Uống nước ngắm cảnh — 350.000đ)</button>
+        <button onclick="resolvePostDateNextChoice('second_round')" class="p-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs text-left">🚶 2. Rủ đi dạo phố (Dạo phố / Uống nước ngắm cảnh — 350.000đ)</button>
         <button onclick="resolvePostDateNextChoice('confess')" class="p-3 rounded-xl gradient-brand text-white font-bold text-xs text-left">💐 3. Nắm tay Tỏ Tình chính thức ngay tại chỗ!</button>
         <button onclick="resolvePostDateNextChoice('hotel_next')" class="p-3 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-600 text-white font-bold text-xs text-left">🏨 4. Rủ ghé Khách Sạn / Homestay riêng tư</button>
         <button onclick="resolvePostDateNextChoice('other_venue')" class="p-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs text-left">📍 5. Địa điểm khác (Chọn gợi ý hoặc tự nhập địa điểm)</button>
@@ -4312,10 +4313,10 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       } else if (choice === 'second_round') {
         const curTi = getSimTimeInfo();
         if (curTi.periodIdx >= 4 && ((!char.isScammer && char.archetype !== 'casual_short') || Math.random() < 0.7)) {
-          cs.messages.push({ sender: 'me', text: `Mình rủ ${char.name} đi dạo phố tăng 2 tiếp nhé?`, time: curTi.fullLabel });
+          cs.messages.push({ sender: 'me', text: `Mình rủ ${char.name} đi dạo phố tiếp nhé?`, time: curTi.fullLabel });
           cs.messages.push({ sender: 'them', text: applyDialectFlavor(char, `Khuya quá rồi ${state.player.name} ơi, giờ này đi dạo phố mệt lắm, để hôm khác nha! Chúc ${state.player.name} ngủ ngon 🌙💤!`), time: curTi.fullLabel });
           saveState(); updateTopBarStats(); renderMessagesView();
-          showToast(`🌙 ${char.name} từ chối đi Tăng 2 vì đã khuya rồi!`, 'warn');
+          showToast(`🌙 ${char.name} từ chối đi dạo phố vì đã khuya rồi!`, 'warn');
           return;
         }
         const secondRoundVenue = {
