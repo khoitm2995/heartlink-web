@@ -49,6 +49,30 @@
     #activeChatWrapper.adult-mode-active #aiTypingIndicator { background: #050508 !important; border-color: rgba(225, 29, 72, 0.35) !important; }
     #activeChatWrapper.adult-mode-active #chatMessagesStream { background: #000000 !important; }
     #activeChatWrapper.adult-mode-active #inpFreeChatMessage { background: #0d0d12 !important; border-color: rgba(225, 29, 72, 0.5) !important; }
+    @keyframes vcWave {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.55; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    .vc-wave-bar {
+      width: 4px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8, #ec4899);
+      transform-origin: center;
+      animation: vcWave 0.85s ease-in-out infinite;
+    }
+    .vc-wave-bar:nth-child(2) { animation-delay: 0.15s; height: 24px; }
+    .vc-wave-bar:nth-child(3) { animation-delay: 0.3s; height: 14px; }
+    .vc-wave-bar:nth-child(4) { animation-delay: 0.45s; height: 22px; }
+    .vc-wave-bar:nth-child(5) { animation-delay: 0.6s; height: 16px; }
+    .vc-wave-paused .vc-wave-bar { animation-play-state: paused; opacity: 0.25; transform: scaleY(0.3); }
+    @keyframes vcGlitch {
+      0%, 100% { filter: none; transform: translate(0, 0); }
+      25% { filter: hue-rotate(25deg) contrast(1.25) blur(0.6px); transform: translate(-2px, 1px); }
+      50% { filter: saturate(0.4) brightness(0.8); transform: translate(2px, -1px); }
+      75% { filter: contrast(1.3) blur(0.8px); transform: translate(-1px, 0); }
+    }
+    .vc-glitch-active { animation: vcGlitch 1.2s steps(2, end) infinite; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden max-w-full">
@@ -847,6 +871,51 @@
     </div>
   </div>
 
+  <!-- VIDEO CALL MODAL -->
+  <div id="modal-video-call" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+    <div id="vcModalCard" class="w-full max-w-md bg-slate-900 border border-sky-500/40 rounded-3xl overflow-hidden shadow-2xl animate-pop flex flex-col max-h-[92vh]">
+      <div class="px-4 py-3 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="vcLiveDot" class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+          <span id="vcLiveBadge" class="text-[11px] font-extrabold tracking-wider text-rose-400 uppercase">ĐANG GỌI</span>
+          <span id="vcTimerText" class="text-xs font-mono text-slate-300 bg-slate-800 px-2 py-0.5 rounded-lg">00:00</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="vcPeriodBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30"></span>
+          <span id="vcModeBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full"></span>
+        </div>
+      </div>
+
+      <div id="vcStageBox" class="relative bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 p-4 flex flex-col items-center justify-center min-h-[220px] border-b border-slate-800 overflow-hidden">
+        <div id="vcPartnerAvatarWrap" class="relative w-40 h-48 rounded-2xl overflow-hidden border-2 border-sky-500/50 shadow-xl bg-slate-950 transition-all"></div>
+        <div id="vcGlitchOverlay" class="hidden absolute inset-0 pointer-events-none bg-amber-500/10 flex items-start justify-center pt-3">
+          <span class="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-400/60 text-amber-300 text-[10px] font-extrabold shadow">⚠️ Tín hiệu giật lag • Hình lệch tiếng</span>
+        </div>
+        <div id="vcPlayerPip" class="absolute top-3 right-3 w-14 h-16 rounded-xl overflow-hidden border border-slate-600 bg-slate-900/90 shadow-lg flex items-center justify-center"></div>
+        <div id="vcWaveVisualizer" class="vc-wave-paused mt-3 flex items-center justify-center gap-1.5 h-6">
+          <span class="vc-wave-bar"></span>
+          <span class="vc-wave-bar"></span>
+          <span class="vc-wave-bar"></span>
+          <span class="vc-wave-bar"></span>
+          <span class="vc-wave-bar"></span>
+        </div>
+        <div id="vcPartnerNameLine" class="mt-1 text-sm font-extrabold text-white"></div>
+        <div id="vcStatusSub" class="text-[11px] text-sky-300 font-semibold">Đang đổ chuông...</div>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto custom-scroll flex-1">
+        <div id="vcTranscriptBox" class="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-slate-200 leading-relaxed space-y-1.5"></div>
+        <div id="vcActionsBox" class="space-y-2"></div>
+      </div>
+
+      <div class="px-4 py-3 bg-slate-950/90 border-t border-slate-800 flex items-center justify-around gap-2">
+        <button id="btnVcMic" type="button" onclick="toggleVideoCallMic()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700">🎙️ Mic: Bật</button>
+        <button id="btnVcShot" type="button" onclick="captureVideoCallSnapshot()" class="flex-1 py-2 px-3 rounded-xl bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 text-xs font-bold border border-sky-500/40">📸 Chụp màn hình</button>
+        <button id="btnVcHangup" type="button" onclick="endVideoCallModal()" class="flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow">🔴 Kết thúc</button>
+      </div>
+    </div>
+  </div>
+
   <!-- UNIVERSAL MODAL -->
   <div id="modal-universal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-2xl w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto custom-scroll animate-pop">
@@ -1399,13 +1468,38 @@
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.frequency.setValueAtTime(kind === 'match' ? 660 : (kind === 'alert' ? 220 : 520), audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+        const now = audioCtx.currentTime;
+        const beep = (freq, startOffset, dur, vol = 0.06, type = 'sine') => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(vol, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now + startOffset); osc.stop(now + startOffset + dur);
+        };
+        if (kind === 'ring') {
+          beep(440, 0, 0.25, 0.05);
+          beep(480, 0.28, 0.25, 0.05);
+          return;
+        }
+        if (kind === 'call_connect') {
+          beep(523, 0, 0.12, 0.06);
+          beep(659, 0.12, 0.18, 0.06);
+          return;
+        }
+        if (kind === 'call_end') {
+          beep(420, 0, 0.12, 0.06);
+          beep(280, 0.13, 0.22, 0.05);
+          return;
+        }
+        if (kind === 'shutter') {
+          beep(980, 0, 0.05, 0.05, 'triangle');
+          beep(620, 0.05, 0.06, 0.04, 'triangle');
+          return;
+        }
+        beep(kind === 'match' ? 660 : (kind === 'alert' ? 220 : 520), 0, 0.16, 0.06);
       } catch (e) {}
     }
 
@@ -4529,17 +4623,350 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
     // =====================================================================
     // 7. VIDEO CALL, INVESTIGATION, FINANCE, REPORT, MOMENTS, ENDINGS
     // =====================================================================
+    let vcSession = null;
+
+    function clearVideoCallTimers() {
+      if (!vcSession) return;
+      if (vcSession.ringTimer) clearTimeout(vcSession.ringTimer);
+      if (vcSession.tickTimer) clearInterval(vcSession.tickTimer);
+      if (vcSession.waveTimer) clearTimeout(vcSession.waveTimer);
+      vcSession.ringTimer = null;
+      vcSession.tickTimer = null;
+      vcSession.waveTimer = null;
+    }
+
+    function formatVcDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function pulseVcWave(ms = 2400) {
+      const w = document.getElementById('vcWaveVisualizer');
+      if (!w) return;
+      w.classList.remove('vc-wave-paused');
+      if (vcSession) {
+        if (vcSession.waveTimer) clearTimeout(vcSession.waveTimer);
+        vcSession.waveTimer = setTimeout(() => {
+          const w2 = document.getElementById('vcWaveVisualizer');
+          if (w2) w2.classList.add('vc-wave-paused');
+        }, ms);
+      }
+    }
+
+    function getVideoCallPeriodContext(char, cs, ti) {
+      const pIdx = ti.periodIdx;
+      const pIcon = ['🌅', '☀️', '🌇', '🌆', '🌙'][pIdx] || '🕒';
+      if (pIdx === 0) return { badge: `${pIcon} Buổi Sáng`, scene: `Ánh nắng sáng chiếu qua cửa sổ, ${char.name} vừa chuẩn bị bắt đầu ngày mới (${char.job}).` };
+      if (pIdx === 1) return { badge: `${pIcon} Buổi Trưa`, scene: `${char.name} tranh thủ giờ nghỉ trưa tìm góc yên tĩnh để nghe máy.` };
+      if (pIdx === 2) return { badge: `${pIcon} Buổi Chiều`, scene: `Buổi chiều tan tầm, ${char.name} trông khá thoải mái khi bắt máy.` };
+      if (pIdx === 3) return { badge: `${pIcon} Buổi Tối`, scene: `Ánh đèn phòng ấm áp buổi tối, ${char.name} đang thư giãn ở nhà.` };
+      return {
+        badge: `${pIcon} Buổi Khuya`,
+        scene: cs.adultChatUnlocked && !char.isUnderage
+          ? `Ánh đèn ngủ mờ dịu lúc đêm khuya, ${char.name} mặc đồ ngủ mỏng nhẹ tựa đầu lên gối nhìn thẳng vào camera.`
+          : `Trời đã khuya, ${char.name} đang mặc đồ ngủ chuẩn bị nghỉ ngơi nhưng vẫn bắt máy nói chuyện với bạn.`
+      };
+    }
+
     function triggerChatVideoCall() {
       const char = getCharById(state.activeChatCharId), cs = char ? state.charStates[char.id] : null;
       if (!char || !cs) return;
+      if (cs.blocked) {
+        showToast(`💔 Mối quan hệ với ${char.name} đã kết thúc.`, 'warn');
+        return;
+      }
       if (cs.inDatingTime) {
         showToast('🕯️ Hai bạn đang gặp mặt trực tiếp rồi, không cần gọi video!', 'warn');
         return;
       }
-      cs.videoCalled = true;
-      if (!char.isScammer) { cs.trust = Math.min(100, cs.trust + 15); cs.affection = Math.min(100, cs.affection + 10); }
-      openUniversalModal(`📹 Video Call Với ${char.name}`, `<div class="text-center space-y-3"><div class="w-32 h-40 mx-auto rounded-2xl overflow-hidden border-2 ${char.isScammer ? 'border-amber-500' : 'border-emerald-500'}">${generateCharacterSVG(char, 0)}</div><p class="text-sm text-slate-200">${char.videoCallBehavior}</p></div>`);
-      saveState(); renderActiveChatRoom();
+      const pMsgs = getPlayerMsgCount(cs);
+      if (pMsgs < 2 && !cs.videoCalled && (cs.datesCount || 0) === 0) {
+        showToast(`💬 Hãy nhắn vài câu làm quen với ${char.name} trước khi gọi Video nhé!`, 'warn');
+        return;
+      }
+      const ti = getSimTimeInfo();
+      if (cs.lastVideoCallSlot === ti.slotIndex) {
+        showToast(`📹 Buổi ${ti.period} này bạn vừa gọi video với ${char.name} rồi — chờ sang buổi khác nhé!`, 'info');
+        return;
+      }
+      // Buổi khuya chưa đủ thân: đối phương có thể từ chối khéo đi ngủ
+      if (ti.periodIdx >= 4 && !cs.adultChatUnlocked && !char.isScammer && (cs.affection || 0) < 50) {
+        cs.messages.push({ sender: 'system', text: `📹 Bạn gọi Video cho ${char.name} lúc đêm khuya nhưng không nhấc máy.` });
+        cs.messages.push({ sender: 'them', text: applyDialectFlavor(char, `Khuya rồi mình đang chuẩn bị đi ngủ mất rồi ${state.player.name} ơi 😴. Mai rảnh tụi mình gọi video sau nha!`), time: ti.fullLabel });
+        saveState(); renderMessagesView();
+        showToast(`🌙 ${char.name} đang nghỉ ngơi buổi khuya — hẹn gọi vào buổi khác nhé!`, 'info');
+        return;
+      }
+
+      clearVideoCallTimers();
+      const ctx = getVideoCallPeriodContext(char, cs, ti);
+      vcSession = {
+        charId: char.id,
+        connected: false,
+        seconds: 0,
+        micMuted: false,
+        turnsLeft: 3,
+        usedActions: {},
+        suspicionFlagged: false,
+        verifiedReal: false,
+        adultCallMode: false,
+        snapshotTaken: false,
+        affGained: 0,
+        truGained: 0,
+        summaryNotes: [],
+        periodBadge: ctx.badge,
+        periodScene: ctx.scene,
+        ringTimer: null,
+        tickTimer: null,
+        waveTimer: null
+      };
+
+      const modal = document.getElementById('modal-video-call');
+      const card = document.getElementById('vcModalCard');
+      if (card) card.className = 'w-full max-w-md bg-slate-900 border border-sky-500/40 rounded-3xl overflow-hidden shadow-2xl animate-pop flex flex-col max-h-[92vh]';
+      document.getElementById('vcLiveBadge').textContent = 'ĐANG ĐỔ CHUÔNG';
+      document.getElementById('vcTimerText').textContent = '00:00';
+      document.getElementById('vcPeriodBadge').textContent = ctx.badge;
+      const modeBadge = document.getElementById('vcModeBadge');
+      if (modeBadge) { modeBadge.classList.add('hidden'); modeBadge.textContent = ''; }
+      document.getElementById('vcGlitchOverlay').classList.add('hidden');
+
+      const avatarWrap = document.getElementById('vcPartnerAvatarWrap');
+      avatarWrap.className = 'relative w-40 h-48 rounded-2xl overflow-hidden border-2 border-sky-500/60 shadow-xl bg-slate-950 animate-pulse';
+      avatarWrap.innerHTML = generateCharacterSVG(char, 0);
+
+      const pip = document.getElementById('vcPlayerPip');
+      if (pip) {
+        pip.innerHTML = generateCharacterSVG({ name: state.player.name, avatarStyle: state.player.avatarStyle || { gender: state.player.gender === 'Nữ' ? 'female' : 'male' } }, 0);
+      }
+
+      document.getElementById('vcPartnerNameLine').textContent = `${char.name} (${char.age})`;
+      document.getElementById('vcStatusSub').textContent = '📞 Đang đổ chuông...';
+      document.getElementById('vcTranscriptBox').innerHTML = `<p class="text-slate-400 italic">Đang kết nối cuộc gọi video với ${char.name}...</p>`;
+      document.getElementById('vcActionsBox').innerHTML = '';
+      const micBtn = document.getElementById('btnVcMic');
+      if (micBtn) micBtn.textContent = '🎙️ Mic: Bật';
+      document.getElementById('vcWaveVisualizer').classList.add('vc-wave-paused');
+
+      modal.classList.remove('hidden');
+      playSfx('ring');
+
+      vcSession.ringTimer = setTimeout(() => {
+        if (!vcSession || vcSession.charId !== char.id) return;
+        vcSession.connected = true;
+        playSfx('call_connect');
+        cs.lastVideoCallSlot = ti.slotIndex;
+        const firstEver = !cs.videoCalled;
+        cs.videoCalled = true;
+        if (!char.isScammer) {
+          const baseTru = firstEver ? 10 : 4;
+          const baseAff = firstEver ? 8 : 4;
+          cs.trust = Math.min(100, cs.trust + baseTru);
+          cs.affection = Math.min(100, cs.affection + baseAff);
+          vcSession.truGained += baseTru;
+          vcSession.affGained += baseAff;
+        }
+
+        document.getElementById('vcLiveBadge').textContent = 'REC • LIVE';
+        document.getElementById('vcStatusSub').textContent = '🟢 Đã kết nối Video HD';
+        avatarWrap.className = `relative w-40 h-48 rounded-2xl overflow-hidden border-2 ${char.isScammer ? 'border-amber-500/70' : 'border-emerald-500/70'} shadow-xl bg-slate-950`;
+        if (char.isScammer) {
+          avatarWrap.classList.add('vc-glitch-active');
+        }
+        pulseVcWave(2600);
+
+        const openLine = char.isScammer
+          ? `Alo ${state.player.name} hả? Mạng chỗ mình hơi yếu nên hình hơi mờ chút nha, bạn nghe rõ không?`
+          : `Alo ${state.player.name}! ${ti.periodIdx >= 4 ? 'Khuya rồi mà vẫn nhớ gọi cho mình hả 😊' : 'Gọi video thấy mặt nhau nói chuyện thích hơn hẳn ha 😊!'}`;
+
+        document.getElementById('vcTranscriptBox').innerHTML = `
+          <p class="text-[11px] text-sky-300 font-semibold">${ctx.scene}</p>
+          <p class="text-xs text-slate-200"><strong>Diễn biến camera:</strong> ${char.videoCallBehavior}</p>
+          <p class="text-xs text-pink-200 italic">“${applyDialectFlavor(char, openLine)}”</p>
+        `;
+        renderVideoCallActions();
+
+        vcSession.tickTimer = setInterval(() => {
+          if (!vcSession || !vcSession.connected) return;
+          vcSession.seconds += 1;
+          const tEl = document.getElementById('vcTimerText');
+          if (tEl) tEl.textContent = formatVcDuration(vcSession.seconds);
+        }, 1000);
+        saveState(); updateTopBarStats();
+      }, 1350);
+    }
+
+    function renderVideoCallActions() {
+      const box = document.getElementById('vcActionsBox');
+      if (!box || !vcSession) return;
+      const char = getCharById(vcSession.charId), cs = char ? state.charStates[char.id] : null;
+      if (!char || !cs) return;
+      if (vcSession.turnsLeft <= 0) {
+        box.innerHTML = `<div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300 text-center font-semibold">✨ Cuộc gọi đã đủ trọn vẹn — bấm <strong>🔴 Kết thúc</strong> để quay lại khung chat nhé!</div>`;
+        return;
+      }
+      const ti = getSimTimeInfo();
+      const canAdultCall = !!(cs.adultChatUnlocked && !char.isUnderage && (ti.periodIdx >= 3 || cs.hasEverUnlocked18));
+      const btns = [];
+      if (!vcSession.usedActions.compliment) {
+        btns.push(`<button type="button" onclick="handleVideoCallAction('compliment')" class="w-full p-2.5 rounded-xl bg-slate-800 hover:bg-pink-500/20 border border-slate-700 hover:border-pink-400/50 text-left text-xs text-white font-semibold">💬 Khen ngoại hình & góc phòng của ${char.name}</button>`);
+      }
+      if (!vcSession.usedActions.verify) {
+        btns.push(`<button type="button" onclick="handleVideoCallAction('verify')" class="w-full p-2.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-400/50 text-left text-xs text-white font-semibold">🕵️ Đề nghị vẫy tay & xoay camera quanh phòng (Kiểm tra thật/giả)</button>`);
+      }
+      if (canAdultCall && !vcSession.usedActions.adult_call) {
+        btns.push(`<button type="button" onclick="handleVideoCallAction('adult_call')" class="w-full p-2.5 rounded-xl bg-rose-900/50 hover:bg-rose-700/60 border border-rose-500/60 text-left text-xs text-rose-100 font-bold">🔥 Rủ trò chuyện riêng tư 18+ qua Video Call</button>`);
+      } else if (!vcSession.usedActions.schedule) {
+        btns.push(`<button type="button" onclick="handleVideoCallAction('schedule')" class="w-full p-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400/50 text-left text-xs text-white font-semibold">📅 Hỏi dò công việc hiện tại & lịch rảnh sắp tới</button>`);
+      }
+      box.innerHTML = `<div class="text-[10px] text-slate-400 font-semibold">Chọn tương tác trong cuộc gọi (còn ${vcSession.turnsLeft} lượt):</div>` + btns.join('');
+    }
+
+    function handleVideoCallAction(act) {
+      if (!vcSession || !vcSession.connected || vcSession.turnsLeft <= 0) return;
+      const char = getCharById(vcSession.charId), cs = char ? state.charStates[char.id] : null;
+      if (!char || !cs) return;
+      vcSession.usedActions[act] = true;
+      vcSession.turnsLeft -= 1;
+      playSfx('msg');
+      pulseVcWave(2500);
+
+      const box = document.getElementById('vcTranscriptBox');
+      let htmlAdd = '';
+
+      if (act === 'compliment') {
+        const dAff = char.isScammer ? 2 : 6;
+        cs.affection = Math.min(100, cs.affection + dAff);
+        vcSession.affGained += dAff;
+        vcSession.summaryNotes.push('khen ngợi tự nhiên');
+        const line = char.isScammer
+          ? `Cảm ơn ${state.player.name} khen nha, à mà góc phòng mình đang tắt bớt đèn cho đỡ chói á.`
+          : `Hihi nghe ${state.player.name} khen mà ngại ghê 😳! Ở ngoài nhìn còn vui hơn trên cam đó nha.`;
+        htmlAdd = `<div class="pt-2 border-t border-slate-800"><p class="text-pink-200 italic">“${applyDialectFlavor(char, line)}”</p><p class="text-[11px] text-emerald-400 font-semibold">+${dAff}% Tình cảm</p></div>`;
+      } else if (act === 'verify') {
+        if (char.isScammer) {
+          vcSession.suspicionFlagged = true;
+          cs.investigated = true;
+          vcSession.summaryNotes.push('phát hiện dấu hiệu bất thường/nghi Deepfake trên cam');
+          document.getElementById('vcGlitchOverlay').classList.remove('hidden');
+          const modeBadge = document.getElementById('vcModeBadge');
+          if (modeBadge) {
+            modeBadge.textContent = '⚠️ NGHI DEEPFAKE';
+            modeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/50';
+          }
+          playSfx('alert');
+          htmlAdd = `<div class="pt-2 border-t border-slate-800 space-y-1">
+            <p class="text-amber-200 italic">“Ơ... khoan đã, cam mình bị kẹt góc rồi, mạng lag quá chắc sắp rớt...”</p>
+            <p class="text-[11px] text-amber-300 font-bold">🚨 PHÁT HIỆN SƠ HỞ: Khi bạn yêu cầu vẫy tay & xoay cam, hình ảnh bị giật khựng, khẩu hình lệch tiếng và đối phương tìm cách né tránh! (Đã mở khóa dữ liệu Soi hồ sơ).</p>
+          </div>`;
+        } else {
+          vcSession.verifiedReal = true;
+          cs.investigated = true;
+          cs.trust = Math.min(100, cs.trust + 8);
+          vcSession.truGained += 8;
+          vcSession.summaryNotes.push('xác thực chính chủ rõ mặt & vẫy tay tự nhiên');
+          const modeBadge = document.getElementById('vcModeBadge');
+          if (modeBadge) {
+            modeBadge.textContent = '✅ CHÍNH CHỦ';
+            modeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+          }
+          htmlAdd = `<div class="pt-2 border-t border-slate-800 space-y-1">
+            <p class="text-emerald-200 italic">“Haha sợ mình là người ảo hả ${state.player.name}? Đây nè, vẫy tay rõ ràng luôn nha 👋!”</p>
+            <p class="text-[11px] text-emerald-400 font-bold">✅ XÁC THỰC THÀNH CÔNG: Hình ảnh sắc nét, cử chỉ tự nhiên khớp tiếng — đã mở khóa manh mối hồ sơ (+8% Tin tưởng).</p>
+          </div>`;
+        }
+      } else if (act === 'adult_call') {
+        vcSession.adultCallMode = true;
+        cs.affection = Math.min(100, cs.affection + 10);
+        cs.intimacy = Math.min(100, (cs.intimacy || 20) + 10);
+        vcSession.affGained += 10;
+        vcSession.summaryNotes.push('cuộc gọi riêng tư 18+ táo bạo');
+        const card = document.getElementById('vcModalCard');
+        if (card) card.className = 'w-full max-w-md bg-neutral-950 border border-rose-500/60 rounded-3xl overflow-hidden shadow-2xl animate-pop flex flex-col max-h-[92vh]';
+        const modeBadge = document.getElementById('vcModeBadge');
+        if (modeBadge) {
+          modeBadge.textContent = '🔞 CALL 18+';
+          modeBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-200 border border-rose-400/60';
+        }
+        const line = `Suỵt... khóa cửa phòng rồi nha ${state.player.name} 🔥. Đêm nay nhìn thấy bạn qua màn hình làm mình nóng hết cả người rồi đó, lại gần cam hơn chút đi... 💋`;
+        htmlAdd = `<div class="pt-2 border-t border-rose-800/60"><p class="text-rose-200 italic">“${applyDialectFlavor(char, line)}”</p><p class="text-[11px] text-rose-400 font-bold">🔥 Chế độ Call 18+ riêng tư (+10% Tình cảm, +10% Thân mật)</p></div>`;
+      } else if (act === 'schedule') {
+        const dAff = char.isScammer ? 2 : 4;
+        cs.affection = Math.min(100, cs.affection + dAff);
+        vcSession.affGained += dAff;
+        vcSession.summaryNotes.push('trao đổi lịch trình công việc');
+        const line = char.isScammer
+          ? `Dạo này mình đang bận xử lý vài thương vụ tài chính lớn lắm, nhưng cứ có cơ hội đầu tư ngon là mình nhớ tới ${state.player.name} liền.`
+          : `Công việc ${char.job} cũng hơi bận nhưng sắp tới mình có lịch rảnh nè, hôm nào tiện tụi mình hẹn gặp ngoài đời cho vui nha ${state.player.name}!`;
+        htmlAdd = `<div class="pt-2 border-t border-slate-800"><p class="text-sky-200 italic">“${applyDialectFlavor(char, line)}”</p><p class="text-[11px] text-emerald-400 font-semibold">+${dAff}% Tình cảm</p></div>`;
+      }
+
+      if (box) {
+        box.insertAdjacentHTML('beforeend', htmlAdd);
+        box.scrollTop = box.scrollHeight;
+      }
+      saveState(); updateTopBarStats();
+      renderVideoCallActions();
+    }
+
+    function toggleVideoCallMic() {
+      if (!vcSession) return;
+      vcSession.micMuted = !vcSession.micMuted;
+      const btn = document.getElementById('btnVcMic');
+      if (btn) btn.textContent = vcSession.micMuted ? '🔇 Mic: Đã tắt' : '🎙️ Mic: Bật';
+      showToast(vcSession.micMuted ? '🔇 Đã tắt micro của bạn.' : '🎙️ Đã bật lại micro.', 'info');
+    }
+
+    function captureVideoCallSnapshot() {
+      if (!vcSession || !vcSession.connected) {
+        showToast('⏳ Chờ cuộc gọi kết nối rồi mới chụp màn hình nhé!', 'warn');
+        return;
+      }
+      playSfx('shutter');
+      vcSession.snapshotTaken = true;
+      showToast(vcSession.suspicionFlagged ? '📸 Đã chụp lại bằng chứng nghi vấn Deepfake!' : '📸 Đã lưu ảnh chụp màn hình kỷ niệm cuộc gọi!', 'success');
+    }
+
+    function endVideoCallModal() {
+      const modal = document.getElementById('modal-video-call');
+      if (modal) modal.classList.add('hidden');
+      if (!vcSession) return;
+      const sess = vcSession;
+      clearVideoCallTimers();
+      vcSession = null;
+      playSfx('call_end');
+
+      const char = getCharById(sess.charId), cs = char ? state.charStates[char.id] : null;
+      if (!char || !cs) return;
+
+      if (!sess.connected) {
+        showToast('📞 Đã hủy cuộc gọi video.', 'info');
+        return;
+      }
+
+      const durText = formatVcDuration(Math.max(5, sess.seconds));
+      const detailParts = [];
+      if (sess.adultCallMode) detailParts.push('chế độ 18+ riêng tư');
+      if (sess.verifiedReal) detailParts.push('xác thực chính chủ');
+      if (sess.suspicionFlagged) detailParts.push('⚠️ phát hiện dấu hiệu nghi Deepfake/lừa đảo');
+      if (sess.snapshotTaken) detailParts.push('đã chụp ảnh màn hình');
+      const noteStr = detailParts.length ? ` (${detailParts.join(' • ')})` : '';
+      const deltaStr = (sess.affGained || sess.truGained)
+        ? ` [${sess.affGained ? `+${sess.affGained}% Tình cảm` : ''}${sess.affGained && sess.truGained ? ', ' : ''}${sess.truGained ? `+${sess.truGained}% Tin tưởng` : ''}]`
+        : '';
+
+      cs.messages.push({
+        sender: 'system',
+        text: `📹 Đã gọi Video ${durText} với ${char.name} (${sess.periodBadge})${noteStr}.${deltaStr}`
+      });
+      const byeLine = sess.suspicionFlagged
+        ? `Ui mạng chỗ mình rớt mất tiêu rồi 😅, để lúc khác mình gọi lại sau nha.`
+        : (sess.adultCallMode
+          ? `Tắt máy rồi mà tim mình vẫn đập thình thịch nè ${state.player.name} 🔥... nhắn tiếp với mình đi!`
+          : `Vừa gọi video thấy mặt ${state.player.name} vui ghê 😊! Có gì tụi mình nhắn tiếp ở đây nha.`);
+      cs.messages.push({ sender: 'them', text: applyDialectFlavor(char, byeLine), time: getSimTimeInfo().fullLabel });
+      saveState(); updateTopBarStats(); renderMessagesView();
     }
 
     function triggerProfileInvestigation() {
