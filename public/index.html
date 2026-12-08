@@ -400,6 +400,13 @@
             </div>
 
             <div class="w-full max-w-md relative select-none">
+              <div id="deckEmptyOverlay" class="hidden absolute inset-0 z-40 rounded-3xl bg-slate-950/95 border border-slate-800 flex flex-col items-center justify-center text-center p-6 gap-3">
+                <div class="text-5xl">🎉</div>
+                <h3 class="text-lg font-extrabold text-white">Bạn đã xem hết hồ sơ!</h3>
+                <p id="deckEmptySub" class="text-xs text-slate-400"></p>
+                <button type="button" onclick="reviewSkippedProfiles()" class="px-4 py-2 rounded-xl gradient-brand text-white text-xs font-bold">🔁 Xem lại hồ sơ chưa match</button>
+                <p class="text-[11px] text-slate-500">Hoặc đổi bộ lọc giới tính để xem thêm hồ sơ khác.</p>
+              </div>
               <div id="activeSwipeCard" class="swipe-card w-full bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative cursor-grab">
                 <div id="stampLike" class="hidden pointer-events-none absolute top-8 left-6 z-30 border-4 border-emerald-400 text-emerald-400 font-black text-2xl px-4 py-1 rounded-xl -rotate-12 bg-slate-950/70">THÍCH 💚</div>
                 <div id="stampNope" class="hidden pointer-events-none absolute top-8 right-6 z-30 border-4 border-rose-500 text-rose-500 font-black text-2xl px-4 py-1 rounded-xl rotate-12 bg-slate-950/70">BỎ QUA ✕</div>
@@ -2350,11 +2357,11 @@
     }
 
     function buildFilteredDeckOrder(shuffle = true) {
-      let pool = RAW_CHARACTERS.filter(c => !(state.charStates[c.id]?.blocked) && (state.liveGenderFilter === 'Tất cả' || c.gender === state.liveGenderFilter));
-      if (!pool.length) pool = RAW_CHARACTERS;
+      if (!Array.isArray(state.seenDeckIds)) state.seenDeckIds = [...(state.swipedLeftIds || []), ...(state.swipedRightIds || [])];
+      const pool = RAW_CHARACTERS.filter(c => !(state.charStates[c.id]?.blocked) && !state.seenDeckIds.includes(c.id) && (state.liveGenderFilter === 'Tất cả' || c.gender === state.liveGenderFilter));
       const ids = pool.map(c => c.id);
       if (shuffle) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-      state.deckOrder = ids; state.currentDeckPos = 0; state.currentPhotoIdx = 0;
+      state.deckOrder = ids; state.currentDeckPos = 0; state.currentPhotoIdx = 0; state.deckEmpty = ids.length === 0;
     }
 
     function completePlayerSetup() {
@@ -2437,13 +2444,15 @@
       const momBadge = document.getElementById('navMomentsBadge');
       if (momBadge) momBadge.textContent = state.matchedIds.length;
       document.getElementById('headerDayText').textContent = getSimTimeInfo().shortLabel;
-      document.getElementById('navRemainCount').textContent = state.deckOrder.length;
+      document.getElementById('navRemainCount').textContent = Math.max(0, state.deckOrder.length - state.currentDeckPos);
       document.getElementById('headerAchCount').textContent = `${(state.achievements || []).length}/${ACHIEVEMENTS_CATALOG.length}`;
     }
 
     function getCurrentSwipeCharacter() {
-      if (!state.deckOrder.length) buildFilteredDeckOrder(false);
-      return getCharById(state.deckOrder[state.currentDeckPos % state.deckOrder.length]);
+      if (!state.deckOrder.length && !state.deckEmpty) buildFilteredDeckOrder(false);
+      while (state.currentDeckPos < state.deckOrder.length && state.charStates[state.deckOrder[state.currentDeckPos]]?.blocked) state.currentDeckPos += 1;
+      if (state.currentDeckPos >= state.deckOrder.length) return null;
+      return getCharById(state.deckOrder[state.currentDeckPos]);
     }
 
     function changeLiveGenderFilter(val) {
@@ -2455,6 +2464,7 @@
     function changeCardPhoto(delta, ev) {
       if (ev) ev.stopPropagation();
       const c = getCurrentSwipeCharacter();
+      if (!c) return;
       const tot = c.album?.length || 1;
       state.currentPhotoIdx = (state.currentPhotoIdx + delta + tot) % tot;
       renderActiveSwipeCard();
@@ -2462,10 +2472,21 @@
 
     function renderActiveSwipeCard() {
       const char = getCurrentSwipeCharacter();
-      if (!char) return;
+      const emptyOv = document.getElementById('deckEmptyOverlay');
+      if (!char) {
+        if (emptyOv) {
+          emptyOv.classList.remove('hidden');
+          const sub = document.getElementById('deckEmptySub');
+          if (sub) sub.textContent = `Bạn đã xem hết hồ sơ theo bộ lọc hiện tại • ${state.matchedIds.length} match • ${Math.max(0, (state.seenDeckIds || []).length - state.matchedIds.length)} hồ sơ đã bỏ qua / chưa match.`;
+        }
+        document.getElementById('deckCounterLabel').textContent = 'Đã hết hồ sơ';
+        document.getElementById('navRemainCount').textContent = '0';
+        return;
+      }
+      if (emptyOv) emptyOv.classList.add('hidden');
       const tot = char.album?.length || 1;
       if (state.currentPhotoIdx >= tot) state.currentPhotoIdx = 0;
-      document.getElementById('deckCounterLabel').textContent = `Hồ sơ ${(state.currentDeckPos % state.deckOrder.length) + 1} / ${state.deckOrder.length}`;
+      document.getElementById('deckCounterLabel').textContent = `Hồ sơ ${state.currentDeckPos + 1} / ${state.deckOrder.length}`;
       document.getElementById('albumDotsBar').innerHTML = Array.from({ length: tot }, (_, i) => `<div class="h-1.5 flex-1 rounded-full ${i === state.currentPhotoIdx ? 'bg-white' : 'bg-white/30'}"></div>`).join('');
       document.getElementById('cardArtworkContainer').innerHTML = generateCharacterSVG(char, state.currentPhotoIdx);
       document.getElementById('cardCharNameAge').textContent = `${char.name}, ${char.age}`;
@@ -2525,8 +2546,17 @@
           showToast(`${char.name} chưa phản hồi tín hiệu của bạn lúc này.`, 'info');
         }
       }
+      if (!Array.isArray(state.seenDeckIds)) state.seenDeckIds = [];
+      if (!state.seenDeckIds.includes(char.id)) state.seenDeckIds.push(char.id);
       state.currentDeckPos += 1; state.currentPhotoIdx = 0;
       saveState(); updateTopBarStats(); renderActiveSwipeCard();
+    }
+
+    function reviewSkippedProfiles() {
+      state.seenDeckIds = state.matchedIds.slice();
+      buildFilteredDeckOrder(true);
+      renderActiveSwipeCard(); updateTopBarStats(); saveState();
+      showToast(state.deckEmpty ? 'Không còn hồ sơ nào để xem lại theo bộ lọc này.' : `🔁 Đã nạp lại ${state.deckOrder.length} hồ sơ chưa match.`, state.deckEmpty ? 'warn' : 'info');
     }
 
     function closeMatchModal() { document.getElementById('modal-match').classList.add('hidden'); }
@@ -3012,6 +3042,74 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
       return { handled: false };
     }
 
+    // ===== AI OFFLINE: chọn câu trả lời theo ý định + tránh lặp lại các câu gần đây =====
+    function pickFreshReply(cs, key, arr) {
+      if (!Array.isArray(cs.recentReplyKeys)) cs.recentReplyKeys = [];
+      let idxs = arr.map((_, i) => i).filter(i => !cs.recentReplyKeys.includes(key + ':' + i));
+      if (!idxs.length) { cs.recentReplyKeys = cs.recentReplyKeys.filter(k => !k.startsWith(key + ':')); idxs = arr.map((_, i) => i); }
+      const i = idxs[Math.floor(Math.random() * idxs.length)];
+      cs.recentReplyKeys.push(key + ':' + i);
+      if (cs.recentReplyKeys.length > 24) cs.recentReplyKeys.shift();
+      return arr[i];
+    }
+
+    function buildOfflineSmallTalkReply(text, char, cs) {
+      const low = (text || '').toLowerCase().trim();
+      const nm = state.player.name;
+      const hob = (char.hobbies && char.hobbies.length) ? char.hobbies[Math.floor(Math.random() * char.hobbies.length)].toLowerCase() : 'đi dạo';
+      const per = (char.personality || []).slice(0, 2).join(', ').toLowerCase() || 'chân thành';
+      const per1 = (char.personality || [])[0] ? char.personality[0].toLowerCase() : 'chân thành';
+      const period = getSimTimeInfo().period.toLowerCase();
+      const pick = (key, arr) => pickFreshReply(cs, key, arr);
+      if (/^(chào|hi|hello|hey|alo|xin chào|good)/.test(low)) return { aff: 5, tru: 4, text: pick('greet', [
+        `Chào ${nm}! Buổi ${period} của bạn thế nào rồi? 😊`,
+        `Hi ${nm} 👋 Mình đang rảnh nên nhắn lại liền nè, hôm nay bạn có gì vui không?`,
+        `Ồ chào ${nm}! Nhắn tin lúc ${period} thế này mình thấy vui ghê 😄`,
+        `Chào bạn nha ${nm}! Mình vừa nghĩ không biết bạn có nhắn không đó 😆`]) };
+      if (/(nghề|công việc|làm gì|đi làm|làm ở đâu)/.test(low)) return { aff: 7, tru: 7, text: pick('job', [
+        `Mình làm ${char.job} nè. ${char.dailyHabit || ''} Còn bạn, công việc ${state.player.job} có áp lực không?`,
+        `Công việc ${char.job} của mình cũng vui và bận xen kẽ thôi. Bạn làm ${state.player.job} lâu chưa vậy?`,
+        `Nghề ${char.job} thì ngày nào cũng có chuyện để kể 😄 Bạn muốn nghe chuyện nào trước?`]) };
+      if (/(sở thích|rảnh|cuối tuần|hay làm gì|thích gì|giải trí)/.test(low)) return { aff: 8, tru: 6, text: pick('hobby', [
+        `Lúc rảnh mình hay ${hob} lắm. Bạn có sở thích nào hay ho không?`,
+        `Cuối tuần của mình thường là ${hob} và nghỉ ngơi. Còn ${nm} thì sao?`,
+        `Mình mê ${hob} từ lâu rồi, ai đi cùng là mình vui hết 😊 Bạn thử bao giờ chưa?`]) };
+      if (/(dễ thương|xinh|đẹp|đáng yêu|cute|đẹp trai|quý bạn|thích bạn|hợp gu|ấn tượng)/.test(low)) return { aff: 10, tru: 5, text: pick('compliment', [
+        `Trời, bạn khen làm mình ngại quá 🙈 Cảm ơn ${nm} nha.`,
+        `Haha nghe vậy mình vui cả ngày luôn á 😊 ${nm} cũng làm mình có ấn tượng tốt lắm đó.`,
+        `Cảm ơn ${nm} nhiều. Mình thì thấy ${nm} nói chuyện rất dễ chịu.`,
+        `Khen kiểu này là mình đỏ mặt thật đó 😳 Cảm ơn bạn!`]) };
+      if (/(người yêu|độc thân|có ai chưa|đang yêu|ế)/.test(low)) return { aff: 6, tru: 6, text: pick('status', [
+        `Tình trạng của mình là: ${char.relationshipStatus}. Hỏi vậy là ${nm} tò mò về mình hả? 😄`,
+        `Mình đang ${char.relationshipStatus.toLowerCase()} đó. Còn bạn thì sao?`,
+        `Chuyện này mình nói thẳng nha: ${char.relationshipStatus}. Bạn hỏi để làm quen kỹ hơn hả?`]) };
+      if (/(bao nhiêu tuổi|mấy tuổi|tuổi)/.test(low)) return { aff: 5, tru: 5, text: pick('age', [
+        `Mình ${char.age} tuổi. Bạn đoán đúng tuổi mình chưa? 😄`,
+        `${char.age} rồi ${nm} ơi, già dặn hay trẻ trung tuỳ bạn đánh giá nha 😆`]) };
+      if (/(tình yêu|yêu đương|hôn nhân|kết hôn|cưới|tương lai|gia đình)/.test(low)) return { aff: 8, tru: 8, text: pick('love', [
+        `Về tình yêu thì mình nghĩ thế này: ${char.loveView}`,
+        `Mục tiêu sắp tới của mình là ${char.futureGoal}. Bạn cũng có dự định gì cho tương lai chứ?`,
+        `Người lý tưởng với mình là ${char.idealType}. Còn gu của ${nm} là gì vậy?`]) };
+      if (/(zalo|số điện thoại|sdt|facebook|instagram|messenger|telegram)/.test(low)) return { aff: 2, tru: 3, text: pick('contact', [
+        `Tụi mình cứ nhắn ở đây trước cho thoải mái nha ${nm}, quen thêm chút nữa rồi tính 😊`,
+        `Mình muốn hiểu nhau thêm đã rồi mới trao đổi liên lạc riêng, ${nm} thông cảm nhé.`]) };
+      if (low.length <= 6 || /^(ok|ừ|uh|haha|hihi|hehe|vâng|dạ|oke)/.test(low)) return { aff: 4, tru: 3, text: pick('short', [
+        `Haha vậy hả 😄 Kể mình nghe thêm đi ${nm}?`,
+        `Ừm mình hiểu rồi. Mà hôm nay của bạn có chuyện gì vui không?`,
+        `Hihi. Bạn đang làm gì đó, rảnh thì nói chuyện tiếp với mình nha.`,
+        `Ok luôn 😊 Chủ đề tiếp theo bạn muốn nói là gì nào?`]) };
+      const snippet = text.slice(0, 40);
+      return { aff: 7, tru: 6, text: pick('generic', [
+        `Nghe “${snippet}” mà mình thấy thú vị ghê. Với tính ${per}, mình thường nghĩ kỹ rồi mới nói, còn bạn thì sao?`,
+        `Về chuyện “${snippet}” hả? Mình thấy mỗi người một cách nhìn, mình thì thiên về sự chân thành. Bạn nghĩ sao ${nm}?`,
+        `Ừ mình hiểu ý ${nm} rồi. Hồi nãy mình đang ${hob} thì nhắn lại cho bạn đó 😊`,
+        `Bạn kể tiếp đi, mình đang nghe nè. Tính mình ${per1} nên thích nghe người khác chia sẻ lắm.`,
+        `Thật ra mình cũng từng nghĩ giống bạn về “${snippet}”. ${char.dailyHabit || ''} Còn ${nm} có thói quen gì đặc biệt không?`,
+        `Hay đó ${nm}! Mà nói thật, mình thích kiểu trò chuyện tự nhiên như vậy hơn là hỏi đáp khô khan.`,
+        `Chuyện “${snippet}” để mình suy nghĩ thêm nha, nhưng mình thấy nói chuyện với ${nm} khá hợp đó 😄`,
+        `Mình thì quan niệm: ${char.loveView} Còn bạn, bạn tìm kiếm điều gì ở một mối quan hệ?`]) };
+    }
+
     function analyzePlayerFreeTextIntent(text, char, cs) {
       const low = text.toLowerCase();
       let reply = "", affDelta = 7, trustDelta = 6;
@@ -3046,7 +3144,10 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
           reply = `Tụi mình mới match và đang làm quen thôi mà ${state.player.name} 😊! Nhắn tin trò chuyện thêm một chút cho hiểu nhau đã rồi hẵng hẹn gặp nha.`;
         } else {
           affDelta = 10; trustDelta = 8;
-          reply = `Ý kiến hay quá ${state.player.name} ơi 💕! Bạn bấm nút [📅 Hẹn Hò] ở thanh công cụ phía trên để chọn địa điểm nhé!`;
+          reply = pickFreshReply(cs, 'dateok', [
+            `Ý kiến hay quá ${state.player.name} ơi 💕! Bạn bấm nút [📅 Hẹn Hò] ở thanh công cụ phía trên để chọn địa điểm nhé!`,
+            `Mình cũng đang muốn gặp ${state.player.name} đây 😊 Bạn bấm [📅 Hẹn Hò] phía trên rồi chọn nơi và giờ nha!`,
+            `Nghe hợp lý đó! Chọn địa điểm bằng nút [📅 Hẹn Hò] giúp mình, mình sẽ sắp xếp thời gian.`]);
         }
       } else if (char.isScammer && cs.activeScamOfferStage > 0 && char.scamOffer) {
         const offerDesc = cs.activeScamOfferStage === 1 ? char.scamOffer.stage1Desc : char.scamOffer.stage2Desc;
@@ -3054,13 +3155,16 @@ Chỉ trả về JSON, trường "latest_summary" ghi TRƯỚC (tóm tắt 1 câ
       } else if (char.isScammer && !cs.activeScamOfferStage) {
         affDelta = 8; trustDelta = 8;
         const smoothBuildUp = [
+          `Nói chuyện với ${state.player.name} vui thật, mình ít khi thoải mái với người mới quen thế này 😊. Cuối tuần bạn hay làm gì?`,
+          `Bạn có để ý không, tụi mình nói chuyện hợp ghê. Mình làm ${char.job}, còn bạn thích công việc ${state.player.job} chứ?`,
           `Nghe ${state.player.name} chia sẻ “${text.slice(0, 45)}” thấy đồng điệu ghê, mình cũng rất quý những người suy nghĩ chín chắn và biết nắm bắt cơ hội như bạn ✨.`,
           `Hợp gu thật đấy ${state.player.name}! Mình làm ${char.job} nên cũng hay để ý cách nhìn nhận cuộc sống của người đối diện — bạn thấy công việc hiện tại thế nào?`,
           `Trò chuyện với ${state.player.name} tự nhiên hẳn ra luôn á 😊. Ngoài lúc rảnh thì bạn thường quan tâm đến chuyện gì nhất?`
         ];
-        reply = smoothBuildUp[(cs.stage || 0) % smoothBuildUp.length];
+        reply = pickFreshReply(cs, 'scambuild', smoothBuildUp);
       } else {
-        reply = `Về chuyện “${text.slice(0, 50)}” mà ${state.player.name} vừa nhắc — với tính cách ${char.personality.slice(0, 2).join(', ').toLowerCase()}, mình luôn đề cao sự chân thành (${char.loveView}). Còn bạn nghĩ sao?`;
+        const st = buildOfflineSmallTalkReply(text, char, cs);
+        reply = st.text; affDelta = st.aff; trustDelta = st.tru;
       }
       return { reply: applyDialectFlavor(char, reply), affDelta, trustDelta };
     }
@@ -3567,7 +3671,7 @@ ${nudgeRes.appendReply}`;
       const reward = st1 ? (char.scamOffer.stage1Reward || 0) : 0;
 
       if (!accepted) {
-        cs.activeScamOfferStage = 0; cs.affection = Math.max(0, cs.affection - 18);
+        cs.activeScamOfferStage = 0; cs.affection = Math.max(0, cs.affection - 18); state.refusedScamOffer = true; checkAchievements();
         cs.messages.push({ sender: 'me', text: 'Mình từ chối giao dịch tiền bạc qua mạng nhé!' });
         cs.messages.push({ sender: 'them', text: 'Không tin tưởng nhau thì thôi, chào bạn!' });
         saveState(); renderMessagesView(); return;
@@ -4287,6 +4391,11 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
         }
       }
 
+      if (pay > state.player.balance) {
+        dAff = -12; dTru = -10;
+        cs.messages.push({ sender: 'system', text: `💸 Bạn không đủ tiền thanh toán (thiếu ${formatVND(pay - state.player.balance)}) — ${char.name} phải trả phần còn lại (-12% Tình cảm, -10% Tin tưởng).` });
+        showToast('💸 Không đủ tiền trả hóa đơn! Đối phương mất thiện cảm.', 'warn');
+      }
       if (pay > 0) {
         const d = Math.min(state.player.balance, pay);
         state.player.balance -= d; state.finance.datingSpent += d;
@@ -4579,11 +4688,30 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
         return;
       } else if (choice === 'confess') {
         if (char.isScammer) { triggerSpecificEnding('bad_emotional_exploited', char); return; }
+        if (cs.relPhase >= 5) {
+          cs.messages.push({ sender: 'system', text: `💞 Bạn và ${char.name} đã là người yêu của nhau rồi!` });
+          cs.affection = Math.min(100, cs.affection + 5);
+          advancePostDatePeriodIfNotLate(char, cs, true);
+          saveState(); updateTopBarStats(); renderMessagesView();
+          return;
+        }
+        if (cs.affection < 70 || cs.trust < 50) {
+          cs.affection = Math.max(0, cs.affection - 8);
+          cs.messages.push({ sender: 'them', text: applyDialectFlavor(char, `Cảm ơn ${state.player.name}, nhưng mình chưa sẵn sàng làm người yêu của bạn. Mình muốn hiểu nhau thêm đã 🙏`), time: getSimTimeInfo().fullLabel });
+          cs.messages.push({ sender: 'system', text: `💔 ${char.name} từ chối lời tỏ tình (cần Tình cảm ≥ 70% và Tin tưởng ≥ 50%; -8% Tình cảm).` });
+          showToast(`💔 ${char.name} từ chối lời tỏ tình!`, 'warn');
+          advancePostDatePeriodIfNotLate(char, cs, true);
+          saveState(); updateTopBarStats(); renderMessagesView();
+          return;
+        }
         cs.affection = Math.min(100, cs.affection + 25); cs.relPhase = 5;
         state.confessedSuccess = true;
         cs.messages.push({ sender: 'them', text: `Mình đồng ý ❤️! Từ hôm nay tụi mình chính thức là người yêu của nhau nhé ${state.player.name}!` });
         advancePostDatePeriodIfNotLate(char, cs, true);
         showToast(`💖 ${char.name} đã đồng ý lời tỏ tình!`, 'success');
+        saveState(); updateTopBarStats(); renderMessagesView();
+        triggerSpecificEnding('good_confession', char);
+        return;
       } else {
         cs.messages.push({ sender: 'system', text: `👋 Hai bạn chào tạm biệt sau buổi hẹn vui vẻ.` });
         advancePostDatePeriodIfNotLate(char, cs, true);
@@ -5477,7 +5605,13 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
     }
 
     function triggerNextMonthCycle() {
-      state.month += 1; state.day += 30;
+      const curDay = getSimTimeInfo().day;
+      if (!state.nextSalaryDay) state.nextSalaryDay = 31;
+      if (curDay < state.nextSalaryDay) {
+        showToast(`📅 Chưa đến kỳ lương! Kỳ lương tiếp theo vào Ngày ${state.nextSalaryDay} (hiện là Ngày ${curDay}).`, 'warn');
+        return;
+      }
+      state.month += 1; state.nextSalaryDay = curDay + 30;
       const net = state.player.income - state.player.livingCost;
       state.player.balance += net;
       state.finance.ledger.unshift({ day: state.day, title: `Lương tháng ${state.month} sau sinh hoạt phí`, amount: net, type: 'in' });
@@ -5525,7 +5659,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       document.getElementById('profileViewDetailsList').innerHTML = `<div><strong>Sở thích:</strong> ${p.hobbies.join(', ')}</div><div><strong>Tính cách:</strong> ${p.traits.join(', ')}</div><div><strong>Giới thiệu:</strong> ${p.bio}</div>`;
       document.getElementById('profileRelationshipCandidates').innerHTML = state.matchedIds.map(cid => {
         const c = getCharById(cid), cs = state.charStates[cid];
-        return `<div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2"><div class="font-bold text-xs text-white">${c.name} (${cs.affection}% ♥)</div><button onclick="triggerSpecificEnding('${c.isScammer ? 'bad_emotional_exploited' : 'good_marriage'}', getCharById('${c.id}'))" class="w-full py-1.5 rounded-xl gradient-brand text-white text-xs font-bold">💍 Chọn Kết Thúc Cùng ${c.name}</button></div>`;
+        return `<div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2"><div class="font-bold text-xs text-white">${c.name} (${cs.affection}% ♥)</div>${(c.isUnderage || cs.blocked) ? '<div class="text-[11px] text-slate-500">Không thể chọn kết thúc với hồ sơ này.</div>' : (!c.isScammer && cs.affection < 70 ? '<div class="text-[11px] text-slate-500">Cần Tình cảm ≥ 70% để chọn kết thúc viên mãn.</div>' : `<button onclick="triggerSpecificEnding('${c.isScammer ? 'bad_emotional_exploited' : 'good_marriage'}', getCharById('${c.id}'))" class="w-full py-1.5 rounded-xl gradient-brand text-white text-xs font-bold">💍 Chọn Kết Thúc Cùng ${c.name}</button>`)}</div>`;
       }).join('');
     }
 
@@ -5801,16 +5935,18 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
     }
 
     function triggerManualSummaryEnding() {
-      const best = state.matchedIds.map(id => getCharById(id)).find(c => !c.isScammer && state.charStates[c.id].affection >= 70);
+      const best = state.matchedIds.map(id => getCharById(id)).find(c => !c.isScammer && !c.isUnderage && !state.charStates[c.id].blocked && state.charStates[c.id].affection >= 70);
       triggerSpecificEnding(best ? 'good_marriage' : 'neutral_learned_lesson', best || null);
     }
 
     function triggerSpecificEnding(key, partner) {
-      if (partner && partner.id === 'char_00_creator' && state.player.gender === 'Nữ' && (key === 'good_marriage' || key === 'good_lovers')) {
+      if (partner && partner.isUnderage && /^good_/.test(key)) { key = 'neutral_learned_lesson'; partner = null; }
+      if (partner && partner.id === 'char_00_creator' && state.player.gender === 'Nữ' && (key === 'good_marriage' || key === 'good_lovers' || key === 'good_confession')) {
         key = 'good_creator_date';
       }
       const map = {
         good_lovers: { badge: "KẾT THÚC NGỌT NGÀO", title: "💑 Chính Thức Trở Thành Người Yêu Nghiêm Túc", desc: "Sau những buổi hẹn hò chân thành và sự tin tưởng trọn vẹn, cả hai đã chính thức bước vào mối quan hệ yêu đương nghiêm túc!" },
+        good_confession: { badge: "KẾT THÚC TỎ TÌNH", title: "💐 Lời Tỏ Tình Vang Vọng — Chính Thức Yêu Nhau", desc: "Bạn đã nắm tay và nói ra điều giấu kín bấy lâu, và người ấy gật đầu đồng ý. Hành trình tìm kiếm tình yêu thật giữa ma trận ảo đã có một cái kết ngọt ngào — nhưng câu chuyện của hai người mới chỉ bắt đầu!" },
         good_marriage: { badge: "KẾT THÚC VIÊN MÃN", title: "💍 Đám Cưới Trong Mơ & Hạnh Phúc Trăm Năm", desc: "Bạn đã vượt qua ma trận ảo để tìm được tình yêu chân thành đích thực!" },
         good_creator_date: { badge: "PLOT TWIST NHÀ LÀM GAME", title: "🎮😂 Hẹn Hò Với Mike Khôi — Plot Twist!", desc: "Mike Khôi bật cười thú nhận: 'Tui vô test game thôi chứ tui đã có vợ rồi :)))!'" },
         neutral_learned_lesson: { badge: "KẾT THÚC TRUNG LẬP", title: "🛡️ Giữ Vững Sự Tỉnh Táo", desc: "Bạn đã bảo vệ an toàn bản thân và học được nhiều kinh nghiệm nhận diện cạm bẫy." },
@@ -5819,7 +5955,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
         bad_emotional_exploited: { badge: "CẢNH BÁO ĐỎ", title: "💔 Bị Lợi Dụng Tình Cảm", desc: "Đối phương chỉ lợi dụng tình cảm của bạn để trục lợi." }
       };
       recordEndingSeenGlobally(key);
-      if (key === 'good_marriage' || key === 'good_lovers' || key === 'good_creator_date') {
+      if (key === 'good_marriage' || key === 'good_lovers' || key === 'good_creator_date' || key === 'good_confession') {
         state.marriageEndingDone = true;
       }
       checkAchievements();
@@ -5918,6 +6054,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       const startBalance = Math.round((state.player.income || 25000000) * 1.4);
       state.day = 1;
       state.month = 1;
+      state.nextSalaryDay = 31;
       state.simTime = { totalMinutes: 480 };
       state.player.balance = startBalance;
       state.finance = {
@@ -5926,6 +6063,8 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
       };
       state.swipedLeftIds = [];
       state.swipedRightIds = [];
+      state.seenDeckIds = [];
+      state.deckEmpty = false;
       state.superLikedIds = [];
       state.matchedIds = [];
       state.activeChatCharId = null;
@@ -5982,6 +6121,7 @@ Chỉ trả về JSON: {"estimatedCost":500000,"isSuitable":true,"affectionDelta
     function swipeActive() {
       const v = document.getElementById('view-swipe');
       if (!v || v.classList.contains('hidden')) return false;
+      if (!getCurrentSwipeCharacter()) return false;
       return ![...document.querySelectorAll('[id^="modal-"]')].some(m => !m.classList.contains('hidden'));
     }
     function resetCard(animated) {
