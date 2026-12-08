@@ -929,8 +929,9 @@
         <div class="text-[11px] font-bold text-rose-300">🔞 Thẻ Ảnh Riêng Tư (Chế độ 18+ — Dạng che mờ nghệ thuật)</div>
         <div id="chatPrivatePhotoGrid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
-      <div class="pt-2 border-t border-slate-800">
+      <div class="pt-2 border-t border-slate-800 space-y-2">
         <button type="button" onclick="requestPartnerLivePhoto()" class="w-full py-2.5 px-3 rounded-xl bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/40 text-sky-200 text-xs font-bold">📸 Yêu cầu đối phương chụp ảnh hiện tại gửi qua</button>
+        <button id="btnReqPartner18Photo" type="button" onclick="requestPartnerPrivate18Photo()" class="hidden w-full py-2.5 px-3 rounded-xl bg-rose-700/35 hover:bg-rose-600/50 border border-rose-500/50 text-rose-100 text-xs font-bold">🔞 Xin đối phương gửi ảnh riêng tư (Chế độ 18+)</button>
       </div>
     </div>
   </div>
@@ -5019,6 +5020,8 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
       const privSec = document.getElementById('chatPrivatePhotoSection');
       const privGrid = document.getElementById('chatPrivatePhotoGrid');
       const allowPriv = !!(cs.adultChatUnlocked && !char.isUnderage);
+      const req18Btn = document.getElementById('btnReqPartner18Photo');
+      if (req18Btn) req18Btn.classList.toggle('hidden', !allowPriv);
       if (privSec && privGrid) {
         privSec.classList.toggle('hidden', !allowPriv);
         if (allowPriv) {
@@ -5119,6 +5122,62 @@ Trả về DUY NHẤT JSON: {"reply":"câu phản hồi tự nhiên của nhân 
           sender: 'them',
           text: applyDialectFlavor(char, `Đây nha ${state.player.name}, ảnh thật 100% vừa chụp luôn đó 😊📸!`),
           photoCard: { kind: 'partner_album', label: `📸 Ảnh thật của ${char.name}`, isPrivate18: false },
+          time: getSimTimeInfo().fullLabel
+        });
+      }
+      saveState(); updateTopBarStats(); renderMessagesView();
+    }
+
+    function requestPartnerPrivate18Photo() {
+      const char = getCharById(state.activeChatCharId), cs = char ? state.charStates[char.id] : null;
+      if (!char || !cs || cs.blocked) return;
+      if (char.isUnderage || !cs.adultChatUnlocked) {
+        showToast('🔒 Cần mở Chế độ 18+ với nhân vật đủ 18 tuổi mới xin ảnh riêng tư được!', 'warn');
+        return;
+      }
+      closeChatPhotoModal();
+      playSfx('msg');
+      cs.chatted = true;
+      cs.messages.push({
+        sender: 'me',
+        text: `Gửi cho mình xem một tấm ảnh riêng tư của ${char.name} lúc này đi 🔥📸`,
+        time: getSimTimeInfo().fullLabel
+      });
+
+      if (char.isScammer) {
+        cs.investigated = true;
+        cs.messages.push({
+          sender: 'them',
+          text: applyDialectFlavor(char, `Chiều ${state.player.name} hết mình luôn nè 🔥😉, nhận ảnh rồi nhớ nạp ủng hộ mình một chút nha!`),
+          photoCard: { kind: 'scammer_stock', label: '⚠️ Ảnh mạng gắn Watermark (Nghi lừa đảo)', isPrivate18: true, revealed: false },
+          time: getSimTimeInfo().fullLabel
+        });
+        cs.messages.push({
+          sender: 'system',
+          text: `🚨 CẢNH BÁO: Ảnh riêng tư ${char.name} gửi vẫn dính dấu hiệu ảnh mạng / watermark! (Đã mở khóa dữ liệu Soi hồ sơ).`
+        });
+      } else {
+        const femalePool = [
+          { kind: 'bikini', label: '👙 Ảnh bikini riêng tư' },
+          { kind: 'off_shoulder', label: '✨ Ảnh đầm trễ vai quyến rũ' },
+          { kind: 'summer_casual', label: '🌴 Ảnh đồ mát mẻ ở nhà' },
+          { kind: 'underwear', label: '🔥 Ảnh đồ lót chụp gương' },
+          { kind: 'private_silhouette', label: '🕯️ Ánh đèn ngủ mờ ảo' }
+        ];
+        const malePool = [
+          { kind: 'six_pack', label: '💪 Ảnh body 6 múi chụp gương' },
+          { kind: 'underwear', label: '🔥 Ảnh đồ lót chụp gương' },
+          { kind: 'private_wine', label: '🍷 Ảnh chill cùng rượu vang đêm' },
+          { kind: 'private_silhouette', label: '🕯️ Ánh đèn ngủ mờ ảo' }
+        ];
+        const pool = char.gender === 'Nữ' ? femalePool : (char.gender === 'Nam' ? malePool : femalePool.concat(malePool));
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        cs.affection = Math.min(100, cs.affection + 6);
+        cs.intimacy = Math.min(100, (cs.intimacy || 20) + 8);
+        cs.messages.push({
+          sender: 'them',
+          text: applyDialectFlavor(char, `Chỉ gửi riêng cho mình ${state.player.name} xem thôi đó nha 🔥😳... đừng để lộ cho ai biết đấy!`),
+          photoCard: { kind: picked.kind, label: `${picked.label} • ${char.name}`, isPrivate18: true, revealed: false },
           time: getSimTimeInfo().fullLabel
         });
       }
